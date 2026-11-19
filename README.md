@@ -36,13 +36,18 @@ Candidate sources and documentation:
 - **Spraying records:** the [Agent Orange Data Warehouse](https://www.workerveteranhealth.org/milherbs/new/datalayers.php) documents military spraying records and geographic exposure information.
 - **Matching precedent:** [Le, Pham and Polachek (2022)](https://doi.org/10.1016/j.worlddev.2022.105813), with an [open working-paper version](https://docs.iza.org/dp14782.pdf), links commune exposure estimates to survey health records. Its blood-pressure outcome is a disease indicator, so our proposed numerical outcome would be a different analysis.
 
-**Still to verify:** access and reuse conditions for the exact files, availability of numerical blood-pressure fields with usable location codes, compatibility of the geographic identifiers and at least 200 usable observations with six substantive variables. Public papers do not establish open access to the underlying records.
+**Still to verify:** 
+-access and reuse conditions for the exact files
+-availability of numerical blood-pressure fields with usable location codes 
+-compatibility of the geographic identifiers 
+-200 usable observations with six substantive variables. 
 
 ### b. Variables of interest
 
 _If you do not have the data yet, list the variables you plan to collect and the exact question text. Include 1) the variable name, 2) data type 3) description. Use bullet points._
 
-I still don't have the data yet, but these are the main variables I plan on collecting. 
+I still don't have the data yet, but these are the main variables I plan on collecting:
+
 | Variable | Type | Description |
 |---|---|---|
 | systolic_bp | Quantitative | Systolic blood pressure in mmHg, summarized from valid readings according to the survey protocol |
@@ -88,13 +93,12 @@ systolic_bp ~ herbicide_exposure + age + sex + ever_smoked
               + education + household_wealth + bombing_intensity
 ```
 
-I will compare a simple exposure-only model with the adjusted model. The exposure coefficient will describe the difference in predicted blood pressure associated with an additional exposure-score unit, holding the included variables constant.
+I will compare a simple exposure-only model with the adjusted model. The exposure coefficient will describe the difference in predicted blood pressure associated with an additional exposure-score unit while holding the included variables constant.
 
-I will check residual plots, nonlinear age patterns, influential observations and collinearity. I will report model fit and confidence intervals. Survey weights and uncertainty calculations will follow the survey documentation, including dependence among people sharing communes.
+I will check residual plots, nonlinear age patterns, influential observations and collinearity and report model fit and confidence intervals. Survey weights and uncertainty calculations will follow the survey documentation, including dependence among people living together (this will be an issue down the line).
 
-Migration, nonrandom spraying locations and unmeasured factors limit causal interpretation. Education and wealth may also reflect past exposure, so adjusting for them changes the association being estimated.
-
-If only a yes/no disease indicator is obtainable, the outcome and model choice will need revision before analysis.
+Migration, nonrandom spraying locations and unmeasured factors limit causal interpretation plsu education and wealth may also reflect past exposure, so adjusting for them changes the association
+If only a yes/no disease indicator is obtainable, then I'll probably have to change up this whole project before analysis.
 
 ## 7. Communicate
 
