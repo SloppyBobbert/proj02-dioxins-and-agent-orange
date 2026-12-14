@@ -98,23 +98,50 @@ systolic_bp ~ herbicide_exposure + age + sex + ever_smoked
               + education + household_wealth + bombing_intensity
 ```
 
-I will compare a simple exposure-only model with the adjusted model. The exposure coefficient will describe the difference in predicted blood pressure associated with an additional exposure-score unit while holding the included variables constant.
+I will compare a simple exposure-only model with the adjusted model. The exposure coefficient will describe the difference in predicted systolic pressure associated with doubling of dioxin TEQ, while holding the included variables constant.
 
-I will check residual plots, nonlinear age patterns, influential observations and collinearity and report model fit and confidence intervals. Survey weights and uncertainty calculations will follow the survey documentation, including dependence among people living together (this will be an issue down the line).
+Respondents who report current antihypertensive medication (`BPQ050A`) will have 10 mmHg added to their systolic value before fitting, because treatment actually lowers measured pressure. I'll repeat the model excluding treated respondents and also fit the model without the correction and with treatment as a covariate to see how sensitive the estimate is to that choice.
 
-Migration, nonrandom spraying locations and unmeasured factors limit causal interpretation plsu education and wealth may also reflect past exposure, so adjusting for them changes the association
-If only a yes/no disease indicator is obtainable, then I'll probably have to change up this whole project before analysis.
+I'm also going to fit 5 secondary outcomes: 
+
+- HbA1c (pre-specified as the main secondary outcome), 
+- diagnosed diabetes, 
+- GGT and FIB-4, 
+- kidney function (eGFR), 
+- and self-reported cancer
+
+all with the same design and covariates, and report them as exploratory with a multiple-testing caution. I'll also link the public NCHS mortality file and report all-cause and cardiovascular mortality as exploratory outcomes.
+
+The survey design will be built on the full `DEMO_C` file with `WTSC2YR` (zero for people outside the dioxin subsample) and then subset the design, rather than filtering rows before `svydesign()`. ]
+
+The model will use `SDMVPSU`, `SDMVSTRA` and `WTSC2YR` with `svyglm()`. 
+
+Because of the fact that the dioxin subsample leaves only 15 design degrees of freedom, I'll cheat and use t-based confidence intervals and p-values rather than normal approximations.
+
+The final report will be the a weighted R-squared, a residual plot, and the coefficient across the crude, adjusted and sensitivity models.
+
+Limitations: 
+- the data are cross-sectional, so reverse causation is entirely possible
+- a single serum measurement reflects recent and cumulative exposure imperfectly
+- dioxin has a long half-life but body composition affects lipid-adjusted concentrations 
+- unmeasured confounders such as diet, occupation, and general lifestyle are blissfully ignored as factors
+- The result will only describe an association in the US population, not the actual cause and effect in Vietnam.
 
 ## 7. Communicate
 
 _How you plan to present your results (website, poster, or short slide presentation)._
 
-I plan to present the results through a short slide presentation supported by the written report. I will show the main exposure-outcome plot, adjusted model results and the most important limitations. Any recommendation will focus on further research and will reflect the uncertainty in my findings.
+The presentation will be a simple Quarto website. 
+
+Opening: compares the estimated volume of Agent Orange with other herbicides used in Vietnam. 
+Chart: shows the US death rates and the adjusted models. 
+
+Historical context: [Historical quantities, Table 1 (USDA archive)](https://www.nal.usda.gov/sites/default/files/agent-orange/01885.pdf#page=42) and [US Army photograph, National Archives 111-CC-42650](https://commons.wikimedia.org/wiki/File:VA042083_River_Bank_Defoliation.jpg).
 
 ## 8. LLM disclaimer
 
 _Whether and how you will use AI tools: the specific tool, its use, and your data protection methods. If you won't use any, say so._
 
-I will use ChatGPT/Codex to help locate sources from their native sites, translate Vietnamese text if needed, explain statistical methods and troubleshoot R code (I've only ever done Linear Regression in Python). I will verify source claims and check the code and interpretations myself.
+I will use the school's free ChatGPT/Codex to help locate sources from their native sites, translate Vietnamese text if needed, explain statistical methods and troubleshoot R code (I've only ever done Linear Regression in Python). I will verify source claims and check the code and interpretations myself.
 
 I will share public documentation, code and permitted aggregate results with AI tools. Individual health records and identifying information will stay out of AI prompts and public GitHub files.
