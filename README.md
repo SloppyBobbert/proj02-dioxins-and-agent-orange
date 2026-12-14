@@ -8,22 +8,20 @@ See the [Project 02 instructions](https://data385.github.io/project/proj02_whole
 
 _Who has the problem, what decision or need it involves, why it matters, and what you expect to find._
 
-Vietnamese communities and public health researchers need a better understanding of the lasting health effects associated with wartime herbicide exposure. I want to investigate whether people living in areas with greater historical spraying have higher blood pressure after accounting for other relevant factors.
+Dioxin (2,3,7,8-TCDD) is the contaminant of greatest health concern in Agent Orange. Communities exposed during the Vietnam War, and public health researchers studying them, need better evidence on whether dioxin exposure raises blood pressure. The Vietnam survey that measured blood pressure has no public microdata, so the individual-level link cannot be tested in that population with accessible data.
 
-This could help researchers identify questions for follow-up health and exposure studies. I expect a positive association, but will report the results even if the relationship is weak or absent. My analysis will examine association and cannot establish that Agent Orange caused an individual's health condition.
-
+NHANES 2003–2004 measures serum dioxin and blood pressure in the same adults, which lets me test the exposure–outcome association directly. If higher dioxin is associated with higher systolic blood pressure, that supports further study of Agent Orange–exposed populations and gives a benchmark for the size of the association within the observed US background range. I expect a small positive association, possibly stronger in women, but will report the result even if it is weak or absent. This is an observational association and cannot establish that dioxin caused an individual's blood pressure.
 ## 2. Research question
 
 _A clear association between a response and at least one predictor variable._
 
-Is greater historical wartime herbicide exposure associated with higher adult systolic blood pressure in Vietnam after accounting for age, sex, smoking, socioeconomic conditions and bombing intensity?
-
+Is higher serum dioxin exposure associated with higher systolic blood pressure in US adults aged 20 and older, after accounting for age, sex, race/ethnicity, smoking, body mass index, education and income?
 
 ## 3. Data acquisition
 
 _In 1-2 sentences, describe the data you intend to collect and how you will get it._
 
-I'm planning on diving deeper into Vietnamese individual health and demographic records from the Vietnam National Health Survey 2001-2002 and historical exposure estimates derived from military spraying records.
+I will use the public NHANES 2003–2004 files: measured blood pressure, serum dioxin congeners, urinary 2,4,5-trichlorophenol, HbA1c, diabetes and liver-enzyme results, kidney function, self-reported cancer, and the demographic, body-measure, smoking and blood-pressure questionnaire files, linked by respondent sequence number.
 
 ### a. Confirm viability
 
@@ -46,28 +44,35 @@ Candidate sources and documentation:
 
 _If you do not have the data yet, list the variables you plan to collect and the exact question text. Include 1) the variable name, 2) data type 3) description. Use bullet points._
 
-I still don't have the data yet, but these are the main variables I plan on collecting:
+These are the main variables in the extract:
 
 | Variable | Type | Description |
 |---|---|---|
-| systolic_bp | Quantitative | Systolic blood pressure in mmHg, summarized from valid readings according to the survey protocol |
-| herbicide_exposure | Quantitative | Commune-level historical spraying exposure score |
-| age | Quantitative | Age in years at the survey |
-| sex | Categorical | Sex recorded by the survey |
-| ever_smoked | Categorical | Whether the respondent has smoked |
-| education | Categorical | Recorded education level |
-| household_wealth | Categorical | Recorded household wealth group |
-| bombing_intensity | Quantitative | Wartime bombing exposure for the matched area |
+| systolic_bp | Quantitative | Mean of up to four systolic readings in mmHg (`BPXSY1`–`BPXSY4`) |
+| dioxin_teq | Quantitative | Lipid-adjusted serum dioxin TEQ in pg/g lipid, computed from the PCDD, PCDF and coplanar PCB congeners |
+| tcp_245 | Quantitative | Urinary 2,4,5-trichlorophenol in µg/L (`URX1TB`), as a secondary exposure |
+| age | Quantitative | Age in years at the exam (`RIDAGEYR`) |
+| sex | Categorical | Sex (`RIAGENDR`) |
+| race_ethnicity | Categorical | Race/ethnicity group (`RIDRETH1`) |
+| ever_smoked | Categorical | Whether the respondent has smoked at least 100 cigarettes (`SMQ020`) |
+| bmi | Quantitative | Body mass index in kg/m² (`BMXBMI`) |
+| education | Categorical | Highest education level (`DMDEDUC2`) |
+| income_ratio | Quantitative | Family income as a ratio to the poverty threshold (`INDFMPIR`) |
+| treated_hypertension | Categorical | Currently taking prescribed medicine for high blood pressure (`BPQ050A`), used to adjust treated readings |
+| hba1c | Quantitative | Glycated hemoglobin in percent (`LBXGH`), the main secondary outcome |
+| diabetes | Categorical | Diagnosed diabetes from `DIQ010` (yes versus no; borderline and refused set to missing) |
+| ggt | Quantitative | Gamma-glutamyl transferase in U/L (`LBXSGTSI`), a liver-enzyme marker |
+| fib4 | Quantitative | FIB-4 fibrosis index, computed from age, AST, ALT and platelets |
+| egfr | Quantitative | Estimated glomerular filtration rate (CKD-EPI 2021), mL/min/1.73 m2 |
+| cancer | Categorical | Ever told had cancer (`MCQ220`), excluding non-melanoma skin cancer |
 
 ## 4. Data example
 
 _Scraping: a URL and an annotated screenshot. Downloading: a link to your rendered `data_management.pdf` with `glimpse()`. Collecting: a screenshot of one example row._
 
-I only made a very quick example of the spraying totals from [Table 2 of the Agent Orange Data Warehouse](https://www.workerveteranhealth.org/milherbs/new/chemuse.php) before I invested too much time into scraping data I may not need. 
+The final pooled NHANES 1999–2004 extract has **3,323 rows and 33 columns**. Each row represents one adult aged 20 or older with a complete 18-congener exposure panel. The extract includes 3,319 adults eligible for mortality follow-up. The original 2003–2004 blood-pressure proposal used 1,146 adults.
 
-The example contains 10 annual records from 1962 through 1971. Each row represents one year, with columns showing the quantities of different herbicides sprayed in liters.
-
-[View the data example](data_management.pdf)
+[View the data preparation and the final `glimpse()` output](data_management.pdf)
 
 ## 5. EDA
 
