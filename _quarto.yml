@@ -1,0 +1,11 @@
+project:
+  type: website
+
+website:
+  search: false
+
+format:
+  html:
+    theme: darkly
+    toc: false
+    anchor-sections: false
