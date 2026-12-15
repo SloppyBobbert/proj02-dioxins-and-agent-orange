@@ -4,8 +4,6 @@ execute:
   message: false
 ---
 
-Open **R code** below a table or chart to see the code. See the [full report](report.html) for the complete analysis.
-
 ```{r}
 #| include: false
 source("report-code.R")
@@ -216,5 +214,3 @@ report_code("survey-medians")
 Halving the substitutes lowered the first median by about 4.50 but the last by only 0.61. That reversed the trend without changing a single detected result.
 
 The odds ratios depended on the substitutes and PCB-169. The ranking barely improved even with the original score. I'd test both models once on a new group before using the score for prediction.
-
-[Back to Part 2 of the presentation](index.qmd#limits) · [What I'd recommend](index.qmd#decision)

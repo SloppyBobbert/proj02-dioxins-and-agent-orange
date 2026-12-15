@@ -4,8 +4,6 @@ execute:
   message: false
 ---
 
-Open **R code** below a table or chart to see the code. See the [full report](report.html) for the complete analysis.
-
 ```{r}
 #| include: false
 source("report-code.R")
@@ -212,5 +210,3 @@ report_code("top-predictions")
 ```
 
 96 people made both lists, and each list included 28 of the 48 people who died from heart disease. Only 27 of those 28 were the same people. Adding the score picked up one person and missed another. I picked 100 as an example, not a medical cutoff. I can't tell whether a call would've helped anyone.
-
-[Part 2: What the lab actually detected](part2.qmd) · [Back to the presentation](index.qmd#exposure)

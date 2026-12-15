@@ -9,15 +9,11 @@ execute:
 source("report-code.R")
 ```
 
-Open **R code** below a table or chart to see the code. See the [full report](report.html) for the complete analysis.
-
-[Back to the presentation](index.qmd#question) · [Full report and R code](report.html)
-
 ## Where did the numbers come from?
 
 I downloaded the [interview, exam and lab files](https://wwwn.cdc.gov/nchs/nhanes/default.aspx) for 1999 through 2004, and since NCHS had already matched eligible participants to the National Death Index, I could use the [public mortality files through 2019](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/) to find out whether someone died, and if so, when and from what cause.
 
-I matched the files by participant ID (`SEQN`). The combined surveys had 31,126 rows and 31,126 distinct IDs.
+I [matched the files](data_management.pdf) by participant ID (`SEQN`). The combined surveys had 31,126 rows and 31,126 distinct IDs.
 
 DEMO has the demographics, SMQ is the smoking questionnaire, BMX has the body measurements and MCQ asks about medical conditions. For the blood test results I used `LAB28POC` for 1999–2000, `L28POC_B` for 2001–02 and `L28DFP_C` for 2003–04. Each Deaths link follows the people from that survey through 2019, so the years on the left tell me when they were interviewed, not when they died.
 
@@ -84,8 +80,6 @@ report_code("teq-factors")
 ```
 
 [PCB-169](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/L28DFP_C.htm#LBXHXCLA) is a [polychlorinated biphenyl](https://www.epa.gov/pcbs/learn-about-polychlorinated-biphenyls) (PCB) that acts like a dioxin, so I kept it separate to see how much my odds ratio changed when I added it to the model.
-
-[Why I looked for TCDD in the first place](vietnam.qmd)
 
 ## Who did I count? {#people}
 
@@ -177,15 +171,9 @@ I had 1,624 people to train on but only 55 heart disease deaths to estimate 16 c
 
 AUC measures ranking. I didn't check calibration, or how closely predicted risks matched actual death rates.
 
-[How the models did on the last survey](part1.qmd#ranking) · [What I tried after checking the lab flags](part2.qmd)
-
 ## What changed for privacy? {#privacy}
 
 I used IDs to link the files and only showed group results. [NCHS](https://www.cdc.gov/nchs/linked-data/mortality-files/index.html) replaces some follow-up times and causes of death in the public files. That could move a death across my 15-year cutoff or change whether I counted it as a heart disease death.
-
-## Where's the code?
-
-[Open the full report with R code, tables and graphs](report.html). The data preparation steps are also in `data_management.qmd`.
 
 ## AI disclosure {#disclosure}
 

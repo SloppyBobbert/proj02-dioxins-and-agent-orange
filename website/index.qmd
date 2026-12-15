@@ -5,8 +5,6 @@ execute:
   message: false
 ---
 
-Open **R code** below a table or chart to see the code. See the [full report](report.html) for the complete analysis.
-
 ```{r}
 #| include: false
 source("report-code.R")
@@ -23,8 +21,6 @@ My first goal was to link historical records of Agent Orange spraying during the
 I filtered the [War Legacies Data Dashboard](https://experience.arcgis.com/experience/70dd78951d9e454faaf78fa8f265744f/page/Regional-War-Legacies/) to show just Agent Orange. Look for Huế near the bend in the river, then follow the orange lines to the southwest. Those are recorded spray routes.
 
 ![Agent Orange spray records near Huế. [War Legacies Data Dashboard](https://experience.arcgis.com/experience/70dd78951d9e454faaf78fa8f265744f/page/Regional-War-Legacies/), Herbicide Sprays data collected by Hatfield Group.](arcgis-hue.jpg){fig-alt="Huế is near the top right of the map. Orange spray lines appear west and south of the city, with several crossing the hills to the southwest."}
-
-[How to get this view on the dashboard](vietnam.qmd#spray-map)
 
 ### Regional map
 
@@ -57,8 +53,6 @@ That's how I came across [NHANES](https://www.cdc.gov/nchs/nhanes/about/index.ht
 I figured the odds would go up with a person's toxicity score, but if a public health team already knows someone's age and smoking history, how much more would the blood test tell them?
 
 ## 2. Data source {#data}
-
-[Download the source data](data.qmd) · [Data management notebook](data_management.pdf)
 
 I used [3 surveys from 1999 through 2004](about.qmd). The National Center for Health Statistics had already matched eligible participants to the National Death Index, so I could follow them through 2019.
 
@@ -1104,5 +1098,3 @@ With one ID I could still match somebody's income, medical history and cause of 
 I used ChatGPT and Codex to find sources, match files, check the lab flags, write and check R code, try different substitutes, revise my writing and make the website. [Full disclosure](about.qmd#disclosure).
 
 Also GPT introduced me to tribble and I am never going back.
-
-[Full report and R code](report.html) · [Vietnam](vietnam.qmd) · [Data, methods and sources](about.qmd) · [Part 1: Reported scores](part1.qmd) · [Part 2: Lab flags](part2.qmd)

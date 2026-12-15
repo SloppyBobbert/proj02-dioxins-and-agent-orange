@@ -56,5 +56,3 @@ While I was looking for blood test results I came across [NHANES](https://www.cd
 I couldn't link parents' exposure in Huế to their children's health. What I could do with NHANES was look at a blood test and a later cause of death for the same adult. So instead of looking across 2 generations, I looked at heart disease deaths within 15 years of each person's interview.
 
 The [World Health Organization](https://www.who.int/news-room/fact-sheets/detail/dioxins-and-their-effects-on-human-health) says most human exposure to dioxins comes from food. Even finding TCDD in someone's blood wouldn't tell me they'd been exposed to Agent Orange. So my question changed to whether the reported levels went along with higher odds of dying from heart disease.
-
-[How I matched the files](about.qmd) · [Back to the presentation](index.qmd#data)
