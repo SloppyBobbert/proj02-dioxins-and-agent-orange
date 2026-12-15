@@ -1,0 +1,196 @@
+---
+title: "Data, methods and sources"
+execute:
+  message: false
+---
+
+```{r}
+#| include: false
+source("report-code.R")
+```
+
+Open **R code** below a table or chart to see the code. See the [full report](report.html) for the complete analysis.
+
+[Back to the presentation](index.qmd#question) · [Full report and R code](report.html)
+
+## Where did the numbers come from?
+
+I downloaded the [interview, exam and lab files](https://wwwn.cdc.gov/nchs/nhanes/default.aspx) for 1999 through 2004, and since NCHS had already matched eligible participants to the National Death Index, I could use the [public mortality files through 2019](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/) to find out whether someone died, and if so, when and from what cause.
+
+I matched the files by participant ID (`SEQN`). The combined surveys had 31,126 rows and 31,126 distinct IDs.
+
+DEMO has the demographics, SMQ is the smoking questionnaire, BMX has the body measurements and MCQ asks about medical conditions. For the blood test results I used `LAB28POC` for 1999–2000, `L28POC_B` for 2001–02 and `L28DFP_C` for 2003–04. Each Deaths link follows the people from that survey through 2019, so the years on the left tell me when they were interviewed, not when they died.
+
+- **1999–2000:** [DEMO](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.xpt), [SMQ](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/SMQ.xpt), [BMX](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/BMX.xpt), [MCQ](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/MCQ.xpt), [LAB28POC](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/LAB28POC.xpt), [Deaths](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_1999_2000_MORT_2019_PUBLIC.dat)
+- **2001–2002:** [DEMO_B](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2001/DataFiles/DEMO_B.xpt), [SMQ_B](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2001/DataFiles/SMQ_B.xpt), [BMX_B](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2001/DataFiles/BMX_B.xpt), [MCQ_B](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2001/DataFiles/MCQ_B.xpt), [L28POC_B](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2001/DataFiles/L28POC_B.xpt), [Deaths](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_2001_2002_MORT_2019_PUBLIC.dat)
+- **2003–2004:** [DEMO_C](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/DEMO_C.xpt), [SMQ_C](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/SMQ_C.xpt), [BMX_C](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/BMX_C.xpt), [MCQ_C](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/MCQ_C.xpt), [L28DFP_C](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/L28DFP_C.xpt), [Deaths](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_2003_2004_MORT_2019_PUBLIC.dat)
+
+[2019 mortality dictionary](https://www.cdc.gov/nchs/data/datalinkage/public-use-linked-mortality-files-data-dictionary.pdf)
+
+## How did I get one score from 15 blood tests?
+
+I checked the lab codebooks for [1999 and 2000](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/LAB28POC.htm), [2001 and 2002](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2001/DataFiles/L28POC_B.htm) and [2003 and 2004](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/L28DFP_C.htm) and found that all 3 surveys had results for the same 6 dioxins and 9 furans, so I used those 15 every time going forward.
+
+I used the [standard World Health Organization (WHO) method for calculating TEQ](https://pmc.ncbi.nlm.nih.gov/articles/PMC2290740/#P3), where you just multiply the blood level of each chemical by its given toxicity factor and then add the results together. My score is a partial toxic equivalent (TEQ) because it includes only 6 dioxins and 9 furans.
+
+For example, NHANES calls the column for TCDD `LBXTCDLA` in [1999 and 2000](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/LAB28POC.htm#LBXTCDLA), [2001 and 2002](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2001/DataFiles/L28POC_B.htm#LBXTCDLA) and [2003 and 2004](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/L28DFP_C.htm#LBXTCDLA), so that's where I got each person's reported blood level. I got TCDD's factor of 1 from the WHO 2005 TEF column in [Table 1 of the review](https://pmc.ncbi.nlm.nih.gov/articles/PMC2290740/#T1), where TEF stands for toxic equivalency factor.
+
+Say I had the same reported level for TCDD and the furan NHANES calls F01. Here's how much each would add to my score. I made up the levels for this example.
+
+```{r}
+library(tibble)
+library(gt)
+
+tribble(
+  ~Chemical, ~`Level (pg/g lipid)`, ~Factor,
+  "TCDD", 10, 1,
+  "F01", 10, 0.1
+) |>
+  dplyr::mutate(`Added to score` = `Level (pg/g lipid)` * Factor) |>
+  gt()
+```
+
+I'd get 11 from those 2 chemicals, not 20. That's why counting the number of [results below the limit](part2.qmd#flags) didn't tell me how much of the score came from substitutes.
+
+### All 15 chemicals and their WHO factors
+
+I used the lipid-adjusted results. The first 6 rows are dioxins and the last 9 are furans.
+
+```{r}
+#| echo: false
+tribble(
+  ~`NHANES`, ~`Chemical`, ~`WHO factor`,
+  "LBXTCDLA", "2,3,7,8-TCDD", "1.0000",
+  "LBXD01LA", "1,2,3,7,8-PeCDD", "1.0000",
+  "LBXD03LA", "1,2,3,6,7,8-HxCDD", "0.1000",
+  "LBXD04LA", "1,2,3,7,8,9-HxCDD", "0.1000",
+  "LBXD05LA", "1,2,3,4,6,7,8-HpCDD", "0.0100",
+  "LBXD07LA", "OCDD", "0.0003",
+  "LBXF01LA", "2,3,7,8-TCDF", "0.1000",
+  "LBXF02LA", "1,2,3,7,8-PeCDF", "0.0300",
+  "LBXF03LA", "2,3,4,7,8-PeCDF", "0.3000",
+  "LBXF04LA", "1,2,3,4,7,8-HxCDF", "0.1000",
+  "LBXF05LA", "1,2,3,6,7,8-HxCDF", "0.1000",
+  "LBXF06LA", "1,2,3,7,8,9-HxCDF", "0.1000",
+  "LBXF07LA", "2,3,4,6,7,8-HxCDF", "0.1000",
+  "LBXF08LA", "1,2,3,4,6,7,8-HpCDF", "0.0100",
+  "LBXF10LA", "OCDF", "0.0003"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("teq-factors")
+```
+
+[PCB-169](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/L28DFP_C.htm#LBXHXCLA) is a [polychlorinated biphenyl](https://www.epa.gov/pcbs/learn-about-polychlorinated-biphenyls) (PCB) that acts like a dioxin, so I kept it separate to see how much my odds ratio changed when I added it to the model.
+
+[Why I looked for TCDD in the first place](vietnam.qmd)
+
+## Who did I count? {#people}
+
+I kept adults 20 and older who answered `No` to all [5 questions](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/MCQ_C.htm#MCQ160B) about heart failure, coronary heart disease, angina, heart attack and stroke. I needed lab results, a known outcome and complete information for the models.
+
+If I started with the lab file I'd never see the people who didn't get a blood test. So I started with demographics and used `left_join()` to add the other 5 files. I started with 31,126 people across all 3 surveys. So how many people did I actually lose at each step?
+
+```{r}
+#| echo: false
+tribble(
+  ~`Who I kept`, ~Adults,
+  "Adults with lab results", 3323,
+  "Eligible for a match to death records", 3319,
+  "No reported cardiovascular disease", 2939,
+  "Known outcome at 15 years", 2938,
+  "Complete information for the models", 2643
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("keep-adults")
+```
+
+I counted a heart disease death within 15 years as `Yes`. If someone lived that long or died of another known cause first, I counted `No`. I left unknown outcomes out.
+
+### What if I hadn't required income? {#income}
+
+The 295 adults I dropped had a median age of 50, compared with 44 for the people I kept. Their heart disease death rate was 6.4% (19 of 295), compared with 3.9% (103 of 2,643).
+
+#### Why 303 missing values meant 295 exclusions
+
+I counted 222 missing income values, 77 missing BMI values, 2 missing smoking histories and 2 missing education levels. Eight people were missing 2 values each. The other 287 were missing 1.
+
+I left income out of the model, first with the same adults and then with 214 more who lacked only income. The odds ratios below are per doubling of the reported score.
+
+```{r}
+#| echo: false
+tribble(
+  ~Model, ~Adults, ~`Heart disease deaths`, ~`Odds ratio`,
+  "With income", 2643, 103, 1.48,
+  "Without income", 2643, 103, 1.46,
+  "Without income, adding people back", 2857, 113, 1.29
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("optional-income")
+```
+
+Taking income out barely changed my original odds ratio (1.48 to 1.46). Keeping those extra people took it down to 1.29. Who I left out mattered more here than whether I put income in the model. I still don't know what I'd get if I had their incomes.
+
+### Did I know everyone's exact age? {#age}
+
+I squared age to give the model more flexibility and then realized I didn't even have everybody's exact age. NHANES records [85 and older](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/DEMO_C.htm#RIDAGEYR) as 85 and [income ratios of 5 or more](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/DEMO_C.htm#INDFMPIR) as 5. So the model can't tell an 85 year old from a 95 year old.
+
+Of the 52 people recorded as 85, 44 were in the [highest score group](part1.qmd#adjustment) and 17 died from heart disease. I also had 480 people at the income cutoff.
+
+#### Odds ratios with and without adults aged 85 or older
+
+These are adjusted odds ratios per doubling of the reported score. Excluding older adults changes the sample. It doesn't recover anyone's exact age.
+
+```{r}
+#| echo: false
+tribble(
+  ~`Group`, ~`Deaths`, ~`Adjusted`, ~`With PCB-169`,
+  "All adults in my sample (n = 2643)", "103", "1.48", "1.18",
+  "Under 85 (n = 2591)", "86", "1.56", "1.32"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("under-85")
+```
+
+## Why did I fit different models? {#models}
+
+I fit the first model with just the score. For the second I added age, sex, race and ethnicity, smoking history, body mass index, education, income relative to the poverty line and survey year. I included age squared so I don't have to assume a 10 year difference in age has the same effect on the log odds at every age.
+
+Someone who smoked 100 cigarettes in college and quit was in the same group as someone who smoked a pack a day for 30 years. If people with higher scores smoked more even within that group, I could still be picking up a difference in smoking.
+
+I counted each person once. I checked that everyone had a positive [lab weight](https://wwwn.cdc.gov/nchs/nhanes/tutorials/Weighting.aspx), but I didn't weight the models or account for [how NHANES sampled groups of people](https://wwwn.cdc.gov/nchs/nhanes/tutorials/VarianceEstimation.aspx). These numbers describe my sample, not the US population.
+
+For prediction I went back to the background variables and fit one model without the score and one with it. I left out survey year since neither model had seen 2003 or 2004. I used [AUC](https://yardstick.tidymodels.org/reference/roc_auc.html) (area under the receiver operating characteristic curve) to compare the rankings. I tried each version of the score on the same 2003–04 group, not a new set of people each time.
+
+I had 1,624 people to train on but only 55 heart disease deaths to estimate 16 coefficients, including the intercept. Education alone took 4 since I was comparing 5 groups. A few different deaths could change those estimates quite a bit.
+
+AUC measures ranking. I didn't check calibration, or how closely predicted risks matched actual death rates.
+
+[How the models did on the last survey](part1.qmd#ranking) · [What I tried after checking the lab flags](part2.qmd)
+
+## What changed for privacy? {#privacy}
+
+I used IDs to link the files and only showed group results. [NCHS](https://www.cdc.gov/nchs/linked-data/mortality-files/index.html) replaces some follow-up times and causes of death in the public files. That could move a death across my 15-year cutoff or change whether I counted it as a heart disease death.
+
+## Where's the code?
+
+[Open the full report with R code, tables and graphs](report.html). The data preparation steps are also in `data_management.qmd`.
+
+## AI disclosure {#disclosure}
+
+I planned to use ChatGPT and Codex to find sources, translate Vietnamese if necessary, explain statistics and troubleshoot R code. I used AI to match files, check lab flags and downloads, write and test R code, compare regression models, revise my writing, and build the website.
+
+Also GPT introduced me to tribble and I am never going back.
+
+[Back to the presentation](index.qmd#question)

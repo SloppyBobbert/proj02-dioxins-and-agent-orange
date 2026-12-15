@@ -1,0 +1,62 @@
+---
+title: Data
+---
+
+Download the original [CDC public-use data](https://wwwn.cdc.gov/nchs/nhanes/default.aspx). The files do not include my linked analysis dataset.
+
+## 2003–2004
+
+- [BAX_C.xpt](data/BAX_C.xpt){download="BAX_C.xpt"}
+- [BMX_C.xpt](data/BMX_C.xpt){download="BMX_C.xpt"}
+- [BPQ_C.xpt](data/BPQ_C.xpt){download="BPQ_C.xpt"}
+- [BPX_C.xpt](data/BPX_C.xpt){download="BPX_C.xpt"}
+- [DEMO_C.xpt](data/DEMO_C.xpt){download="DEMO_C.xpt"}
+- [DIQ_C.xpt](data/DIQ_C.xpt){download="DIQ_C.xpt"}
+- [L10_C.xpt](data/L10_C.xpt){download="L10_C.xpt"}
+- [L16_C.XPT](data/L16_C.XPT){download="L16_C.XPT"}
+- [L24PP_C.xpt](data/L24PP_C.xpt){download="L24PP_C.xpt"}
+- [L25_C.xpt](data/L25_C.xpt){download="L25_C.xpt"}
+- [L28DFP_C.xpt](data/L28DFP_C.xpt){download="L28DFP_C.xpt"}
+- [L28NPB_C.xpt](data/L28NPB_C.xpt){download="L28NPB_C.xpt"}
+- [L28OCP_C.xpt](data/L28OCP_C.xpt){download="L28OCP_C.xpt"}
+- [L40_C.xpt](data/L40_C.xpt){download="L40_C.xpt"}
+- [LEXAB_C.xpt](data/LEXAB_C.xpt){download="LEXAB_C.xpt"}
+- [LEXPN_C.xpt](data/LEXPN_C.xpt){download="LEXPN_C.xpt"}
+- [MCQ_C.xpt](data/MCQ_C.xpt){download="MCQ_C.xpt"}
+- [NHANES_2003_2004_MORT_2019_PUBLIC.dat](data/NHANES_2003_2004_MORT_2019_PUBLIC.dat){download="NHANES_2003_2004_MORT_2019_PUBLIC.dat"}
+- [PFQ_C.xpt](data/PFQ_C.xpt){download="PFQ_C.xpt"}
+- [SMQ_C.xpt](data/SMQ_C.xpt){download="SMQ_C.xpt"}
+
+## 1999–2002
+
+- [BMX.xpt](data/nhanes_99_02/BMX.xpt){download="BMX.xpt"}
+- [BMX_B.xpt](data/nhanes_99_02/BMX_B.xpt){download="BMX_B.xpt"}
+- [BPQ.xpt](data/nhanes_99_02/BPQ.xpt){download="BPQ.xpt"}
+- [BPQ_B.xpt](data/nhanes_99_02/BPQ_B.xpt){download="BPQ_B.xpt"}
+- [BPX.xpt](data/nhanes_99_02/BPX.xpt){download="BPX.xpt"}
+- [BPX_B.xpt](data/nhanes_99_02/BPX_B.xpt){download="BPX_B.xpt"}
+- [CFQ.xpt](data/nhanes_99_02/CFQ.xpt){download="CFQ.xpt"}
+- [CFQ_B.xpt](data/nhanes_99_02/CFQ_B.xpt){download="CFQ_B.xpt"}
+- [DEMO.xpt](data/nhanes_99_02/DEMO.xpt){download="DEMO.xpt"}
+- [DEMO_B.xpt](data/nhanes_99_02/DEMO_B.xpt){download="DEMO_B.xpt"}
+- [DIQ.xpt](data/nhanes_99_02/DIQ.xpt){download="DIQ.xpt"}
+- [DIQ_B.xpt](data/nhanes_99_02/DIQ_B.xpt){download="DIQ_B.xpt"}
+- [dnmepi.sas7bdat](data/nhanes_99_02/dnmepi.sas7bdat){download="dnmepi.sas7bdat"}
+- [L16_B.xpt](data/nhanes_99_02/L16_B.xpt){download="L16_B.xpt"}
+- [L28POC_B.xpt](data/nhanes_99_02/L28POC_B.xpt){download="L28POC_B.xpt"}
+- [L40_B.xpt](data/nhanes_99_02/L40_B.xpt){download="L40_B.xpt"}
+- [LAB16.xpt](data/nhanes_99_02/LAB16.xpt){download="LAB16.xpt"}
+- [LAB18.xpt](data/nhanes_99_02/LAB18.xpt){download="LAB18.xpt"}
+- [LAB28POC.xpt](data/nhanes_99_02/LAB28POC.xpt){download="LAB28POC.xpt"}
+- [LEXAB_B.xpt](data/nhanes_99_02/LEXAB_B.xpt){download="LEXAB_B.xpt"}
+- [LEXABPI.xpt](data/nhanes_99_02/LEXABPI.xpt){download="LEXABPI.xpt"}
+- [LEXPN.xpt](data/nhanes_99_02/LEXPN.xpt){download="LEXPN.xpt"}
+- [LEXPN_B.xpt](data/nhanes_99_02/LEXPN_B.xpt){download="LEXPN_B.xpt"}
+- [MCQ.xpt](data/nhanes_99_02/MCQ.xpt){download="MCQ.xpt"}
+- [MCQ_B.xpt](data/nhanes_99_02/MCQ_B.xpt){download="MCQ_B.xpt"}
+- [NHANES_1999_2000_MORT_2019_PUBLIC.dat](data/nhanes_99_02/NHANES_1999_2000_MORT_2019_PUBLIC.dat){download="NHANES_1999_2000_MORT_2019_PUBLIC.dat"}
+- [NHANES_2001_2002_MORT_2019_PUBLIC.dat](data/nhanes_99_02/NHANES_2001_2002_MORT_2019_PUBLIC.dat){download="NHANES_2001_2002_MORT_2019_PUBLIC.dat"}
+- [PFQ.xpt](data/nhanes_99_02/PFQ.xpt){download="PFQ.xpt"}
+- [PFQ_B.xpt](data/nhanes_99_02/PFQ_B.xpt){download="PFQ_B.xpt"}
+- [SMQ.xpt](data/nhanes_99_02/SMQ.xpt){download="SMQ.xpt"}
+- [SMQ_B.xpt](data/nhanes_99_02/SMQ_B.xpt){download="SMQ_B.xpt"}

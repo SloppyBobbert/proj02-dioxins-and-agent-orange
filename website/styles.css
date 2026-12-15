@@ -1,0 +1,97 @@
+body {
+  --ink: #183a34;
+  --muted: #485f58;
+  --rule: #c8d6cc;
+  --panel: #eaf1ea;
+  --accent: #12685c;
+  background: #fcfbf6;
+  color: var(--ink);
+}
+body.quarto-dark {
+  --ink: #eef5ef;
+  --muted: #bdd1ca;
+  --rule: #49665d;
+  --panel: #1c3631;
+  --accent: #85deca;
+  background: #102420;
+}
+main a, main summary { color: var(--accent); }
+.talk {
+  max-width: 860px;
+  margin: auto;
+  font-size: clamp(1.05rem, 1rem + .3vw, 1.25rem);
+  line-height: 1.52;
+  font-variant-numeric: tabular-nums;
+}
+.chapter { padding: clamp(2rem, 5vw, 4rem) 0; scroll-margin-top: 4rem; }
+.chapter + .chapter { border-top: 1px solid var(--rule); }
+.talk :is(h1, h2) {
+  font: 500 clamp(2rem, 4.5vw, 3rem)/1.1 Georgia, serif;
+  letter-spacing: -.025em;
+  color: var(--ink);
+  margin: 0 0 1.25rem;
+  padding: 0;
+  border: none;
+  text-wrap: balance;
+}
+.talk h1 { font-size: clamp(2.8rem, 7vw, 4.6rem); }
+.kicker { font-size: .88rem; font-weight: 700; color: var(--accent); letter-spacing: .09em; text-transform: uppercase; }
+.talk .lead { font-size: 1.32em; font-weight: 450; line-height: 1.35; }
+.terms { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; color: var(--muted); font-size: .93em; margin-top: 2em; }
+.terms p { margin: 0; }
+.plot, .decision { background: var(--panel); padding: clamp(1rem, 3vw, 2rem); margin: 1.5em 0; break-inside: avoid; }
+.plot figcaption { color: inherit; font-size: 1.06em; font-weight: 650; margin: 0 0 1em; }
+.plot small { display: block; color: var(--muted); margin-top: 1em; line-height: 1.4; }
+.rate, .estimate { display: grid; align-items: center; gap: 1em; min-height: 2.4em; }
+.rate { grid-template-columns: 8em 1fr 3.5em; }
+.rate b, .estimate span:last-child { text-align: right; }
+.rate i { height: 1em; width: calc(var(--rate) * 12.5%); background: var(--accent); }
+.estimate { grid-template-columns: 10em 1fr 8.5em; }
+/* The horizontal scale runs from 0 to 5. Equal odds (1) sit at 20%. */
+.estimate i { position: relative; height: 100%; display: flex; align-items: center; }
+.estimate i::before, .estimate i::after { content: ''; position: absolute; background: var(--accent); }
+.estimate i::before { height: 3px; left: calc(var(--low) * 20%); right: calc(100% - var(--high) * 20%); }
+.estimate i::after { left: calc(var(--or) * 20%); transform: translateX(-50%); width: .8em; height: .8em; border-radius: 50%; }
+.axis { min-height: auto; font-size: inherit; }
+.axis div { grid-column: 2; display: flex; justify-content: space-between; border-top: 1px solid var(--muted); position: relative; }
+.axis span { width: 0; display: flex; justify-content: center; font-size: .9em; }
+.axis div::before { content: ''; position: absolute; bottom: 100%; height: 7.2em; left: 20%; border-left: 1px dashed var(--muted); }
+.talk details p { margin-top: .75em; }
+.decision p { margin: 0; }
+.decision strong { display: block; font-size: 1.18em; margin-bottom: .3em; }
+
+/* Keep the gt table plain in both themes. */
+.gt_table, .gt_table :is(thead, tbody, tr, th, td) {
+  background: transparent !important;
+  color: var(--ink) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.gt_table { width: 100% !important; margin: 0 !important; font: inherit !important; }
+.gt_table :is(th, td) { padding: .35em .2em !important; }
+.gt_table thead th { border-bottom: 1px solid var(--rule) !important; font-weight: 600 !important; }
+
+/* Keep the chart and its interpretation together on a projector. */
+@media (min-width: 761px) {
+  .chapter { min-height: calc(100svh - 4rem); display: flex; flex-direction: column; justify-content: center; }
+  .chapter > p { margin-bottom: .5rem; }
+  .chapter > section > :last-child { margin-bottom: 0; }
+}
+@media (min-width: 761px) and (max-height: 940px) {
+  .talk { font-size: 1.12rem; line-height: 1.4; }
+  .chapter { padding: 1.4rem 0; }
+  .talk h2 { font-size: 2.3rem; margin-bottom: .75rem; }
+  .plot, .decision { padding: 1rem 1.3rem; margin: 1em 0; }
+  .plot figcaption { margin-bottom: .5em; }
+}
+@media (max-width: 760px) {
+  .navbar-brand { font-size: clamp(.85rem, 4vw, 1.1rem); }
+  .terms { grid-template-columns: 1fr; gap: .75em; }
+  .rate, .estimate { grid-template-columns: 1fr auto; gap: .2em; margin: .8em 0; }
+  .rate i, .estimate i, .axis div { grid-column: 1 / -1; grid-row: 2; }
+  .estimate i { height: 1.4em; }
+  .estimate span:last-child { font-size: .9em; }
+  .axis div::before { display: none; }
+  .estimate i { background: linear-gradient(to right, transparent 20%, var(--muted) 20% calc(20% + 1px), transparent 0); }
+  .gt_table { font-size: .92em !important; }
+}

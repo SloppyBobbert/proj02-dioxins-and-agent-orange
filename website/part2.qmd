@@ -1,0 +1,220 @@
+---
+title: "Part 2. What did the lab actually detect?"
+execute:
+  message: false
+---
+
+Open **R code** below a table or chart to see the code. See the [full report](report.html) for the complete analysis.
+
+```{r}
+#| include: false
+source("report-code.R")
+```
+
+## What did the flags tell me? {#flags}
+
+Of 2,643 adults, 570 had detectable TCDD. NHANES gave me a number for the other 2,073 too.
+
+I checked the [lab notes](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/L28DFP_C.htm#Analytic_Notes) and [CDC's explanation of detection limits](https://www.cdc.gov/environmental-exposure-report/php/about-the-data/limit-of-detection.html). For example, the column `LBXTCDLA` gave me a number for TCDD, but if `LBDTCDLC` was 1, that number was the limit for that sample divided by the square root of 2.
+
+
+![Percent below detection in each survey, without weights. The first 3 bars are for TCDD.](lab-limits.png){fig-alt="TCDD was below detection for about 99%, 89% and 53% of the three surveys. Only D05 and D07 were detected in at least 60% of each survey."}
+
+```{r}
+#| echo: false
+report_code("detection-plot")
+```
+
+The first 3 bars show TCDD. The share below the limit dropped from 99.5% to 89.4% to 53.4%.
+
+## More TCDD or better tests? {#tcdd}
+
+Did the average person have more TCDD in their blood, or did we get better at detecting it? I averaged the reported values, substitutes included. For the flagged samples only, I multiplied each substitute by the square root of 2 to estimate the limit. Both concentrations are in pg/g lipid.
+
+```{r}
+#| echo: false
+library(tibble)
+library(gt)
+
+tribble(
+  ~Survey, ~`Below limit (%)`, ~`Reported mean`, ~`Median limit`,
+  "1999–2000", 99.5, 3.06, 3.96,
+  "2001–02", 89.4, 2.32, 2.55,
+  "2003–04", 53.4, 2.08, 1.13
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("tcdd-by-survey")
+```
+
+The reported mean fell from 3.06 to 2.08. The lab detected TCDD in just 4 of 767 adults in the first survey, 91 of 857 in the second and 475 of 1,019 in the third.
+
+The median limit for flagged samples fell too. A lower limit could explain more detections, but it also depends on how much blood was available. These numbers can't tell me whether the tests improved or people's actual levels changed.
+
+## How much of the score came from substitutes? {#share}
+
+I matched all 39,645 results to a flag and a WHO factor. The median was 9 of 15 results below the limit, but that didn't mean 60% of the score came from substitutes. TCDD counts 1 and D07 counts 0.0003.
+
+After applying those factors, the median share from substitutes was 37.1%.
+
+```{r}
+#| echo: false
+tribble(
+  ~Survey, ~Adults, ~`All 15 flagged`, ~`Median share (%)`,
+  "1999–2000", 767, 80, 66.0,
+  "2001–02", 857, 1, 38.9,
+  "2003–04", 1019, 1, 12.9
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("flagged-by-survey")
+```
+
+For 1,005 people, over half their score came from substitutes. Of the 82 people with all 15 results below the limit, 80 were in the first survey.
+
+
+## Wait, what about PCB-169? {#pcb}
+
+PCB-169 wasn't part of the score, but 648 of its results (24.5%) were below the limit. I held the score fixed and changed how I handled those PCB-169 results.
+
+### PCB-169 detection flags by survey
+
+```{r}
+#| echo: false
+tribble(
+  ~`Survey`, ~`Adults`, ~`Below limit`, ~`Percent`,
+  "1999-2000", "767", "292", "38.1",
+  "2001-2002", "857", "106", "12.4",
+  "2003-2004", "1019", "250", "24.5"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("pcb-detection")
+```
+
+```{r}
+#| echo: false
+tribble(
+  ~`PCB-169`, ~Adults, ~`Score odds ratio`,
+  "Reported", 2643, 1.18,
+  "Half substitutes", 2643, 1.21,
+  "About the detection limit", 2643, 1.17,
+  "Detected only", 1995, 1.17
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("fit-pcb", "pcb-substitutes")
+```
+
+Changing the PCB-169 substitutes moved the odds ratio from 1.18 to 1.21 or 1.17. The last row uses a smaller sample.
+
+## What if I changed the score instead? {#sensitivity}
+
+I went back to the original 2,643 people and halved the substitutes for the 15 chemicals, then tried the approximate lab limits instead. I also tried dropping TCDD altogether. Only D05 and D07 were detected in at least 60% of each survey. I borrowed that cutoff from [CDC's rule for reporting geometric means](https://www.cdc.gov/environmental-exposure-report/php/about-the-data/limit-of-detection.html). It's not a rule for regression.
+
+The odds ratios below are for doubling the score after accounting for the [background variables](about.qmd#models). I didn't include PCB-169 in these models. The AUC tells me how well I ranked people in the last survey.
+
+```{r}
+#| echo: false
+tribble(
+  ~`What I used`, ~`Adjusted odds ratio per doubling`, ~AUC,
+  "Original numbers", 1.48, 0.859,
+  "Half of each substitute", 1.38, 0.857,
+  "Substitutes raised to about the limit", 1.54, 0.859,
+  "Everything except TCDD", 1.42, 0.856,
+  "Only D05 and D07", 0.94, 0.848
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("compare-models", "sensitivity-results")
+```
+
+I still got higher adjusted odds per doubling when I changed the substitutes or left TCDD out. With just D05 and D07 I got 0.94, but those 2 only accounted for 3.8% of everyone's scores added up. That's a different mixture.
+
+### Median score for each version
+
+The medians are in pg TEQ/g lipid, without adding 1. D05 and D07 had at most 28.9% and 24.5% below the limit in any survey.
+
+```{r}
+#| echo: false
+tribble(
+  ~`Score`, ~`Median`,
+  "Reported", "12.5",
+  "Half substitutes", "9.75",
+  "About the limit", "14.85",
+  "Without TCDD", "10.24",
+  "D05 and D07 only", "0.43"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("alternate-scores", "score-medians")
+```
+
+## Why does the odds ratio go as low as 1.04? {#joint}
+
+This time I left PCB-169 as reported and changed only the flagged results in the score. Putting in zeros left 82 people with a score of zero. I can't take the log of zero, so I added 1 to all 3 versions. That means I'm comparing a doubling of the score plus 1, like a score going from 4 to 9 instead of 4 to 8.
+
+```{r}
+#| echo: false
+tribble(
+  ~`Score + 1`, ~`Adjusted OR`, ~`OR with PCB-169`, ~AUC,
+  "Reported", 1.50, 1.18, 0.858,
+  "Half substitutes", 1.40, 1.12, 0.856,
+  "Set to zero", 1.23, 1.04, 0.853
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("plus-one-models")
+```
+
+An odds ratio (OR) of 1 means equal odds. With PCB-169, the estimate fell from 1.18 to 1.04. That doesn't mean zero is the right substitute. The AUC column uses the prediction model without PCB-169.
+
+## Did exposure really go down? {#trend}
+
+![Each line uses the same 2,643 people. The only numbers I changed were the ones below the detection limit.](score-trends.png){fig-alt="Reported medians fell from 13.71 to 11.17. With half the substitutes the medians rose from 9.21 to 10.56. With zeros they rose from 4.46 to 9.72."}
+
+```{r}
+#| echo: false
+report_code("median-trends")
+```
+
+### Medians by survey
+
+All 3 versions use the same adults within each survey. These medians are in pg TEQ/g lipid, without the extra 1.
+
+```{r}
+#| echo: false
+tribble(
+  ~`Survey`, ~`Reported`, ~`Half`, ~`Zero`,
+  "1999-2000", "13.71", "9.21", "4.46",
+  "2001-2002", "12.42", "9.72", "7.22",
+  "2003-2004", "11.17", "10.56", "9.72"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("survey-medians")
+```
+
+## What held up in Part 2? {#takeaway}
+
+Halving the substitutes lowered the first median by about 4.50 but the last by only 0.61. That reversed the trend without changing a single detected result.
+
+The odds ratios depended on the substitutes and PCB-169. The ranking barely improved even with the original score. I'd test both models once on a new group before using the score for prediction.
+
+[Back to Part 2 of the presentation](index.qmd#limits) · [What I'd recommend](index.qmd#decision)

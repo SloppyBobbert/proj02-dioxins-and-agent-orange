@@ -1,0 +1,216 @@
+---
+title: "Part 1. What did I find with the reported scores?"
+execute:
+  message: false
+---
+
+Open **R code** below a table or chart to see the code. See the [full report](report.html) for the complete analysis.
+
+```{r}
+#| include: false
+source("report-code.R")
+```
+
+## Who died from heart disease within 15 years? {#people}
+
+The median age was 73 for the 103 adults who died from heart disease (`Yes`) and 43 for the other 2,540 (`No`). Their median scores were 21.9 and 12.3 pg TEQ/g lipid.
+
+```{r}
+library(tibble)
+library(gt)
+```
+
+The numbers in parentheses show the middle 50% of each group.
+
+```{r}
+#| echo: false
+tribble(
+  ~`At the survey`, ~`No (2,540)`, ~`Yes (103)`,
+  "Age (yrs)", "43 (31, 60)", "73 (64, 81)",
+  "BMI", "27 (24, 31)", "27 (24, 30)",
+  "Income / poverty line", "2.34 (1.21, 4.24)", "1.70 (1.07, 2.98)",
+  "Dioxins + furans (pg TEQ/g lipid)", "12.3 (8.6, 17.6)", "21.9 (15.5, 32.6)",
+  "PCB-169 (pg/g lipid)", "13 (7, 25)", "31 (22, 55)"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("participant-summary")
+```
+
+### Sex, smoking and survey year
+
+Counts and percentages are within each outcome group.
+
+```{r}
+#| echo: false
+tribble(
+  ~`At the survey`, ~`No (2,540)`, ~`Yes (103)`,
+  "Male", "1,134 (45%)", "55 (53%)",
+  "Female", "1,406 (55%)", "48 (47%)",
+  "Smoked 100+ cigarettes", "1,208 (48%)", "56 (54%)",
+  "1999-2000", "740 (29%)", "27 (26%)",
+  "2001-2002", "829 (33%)", "28 (27%)",
+  "2003-2004", "971 (38%)", "48 (47%)"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("participant-summary")
+```
+
+### Race, ethnicity and education
+
+Counts and percentages are within each outcome group. The first 5 rows show race and ethnicity. The last 5 show education.
+
+```{r}
+#| echo: false
+tribble(
+  ~`At the survey`, ~`No (2,540)`, ~`Yes (103)`,
+  "Mexican American", "588 (23%)", "14 (14%)",
+  "Other Hispanic", "130 (5.1%)", "2 (1.9%)",
+  "Non-Hispanic White", "1,259 (50%)", "59 (57%)",
+  "Non-Hispanic Black", "452 (18%)", "26 (25%)",
+  "Other, including multiracial", "111 (4.4%)", "2 (1.9%)",
+  "Below 9th grade", "328 (13%)", "22 (21%)",
+  "Grades 9-12, no diploma", "423 (17%)", "16 (16%)",
+  "High school or GED", "573 (23%)", "25 (24%)",
+  "Some college or associate degree", "699 (28%)", "20 (19%)",
+  "College graduate or above", "517 (20%)", "20 (19%)"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("participant-summary")
+```
+
+### Did `No` mean they were still alive?
+
+Of the 2,540 people in the `No` column, 2,172 were alive at 15 years. The other 368 died of something else. A heart attack someone survived didn't count as a heart disease death.
+
+#### All 471 deaths by cause
+
+Cancer was the most common named cause. “All other causes” combines several causes. The percentages here are out of 471 deaths.
+
+```{r}
+#| echo: false
+tribble(
+  ~`Cause`, ~`Deaths`, ~`Percent`,
+  "All other causes", "121", "25.7",
+  "Cancer", "120", "25.5",
+  "Heart disease", "103", "21.9",
+  "Chronic lower respiratory diseases", "25", "5.3",
+  "Cerebrovascular diseases", "21", "4.5",
+  "Alzheimer's disease", "21", "4.5",
+  "Accidents", "18", "3.8",
+  "Diabetes", "18", "3.8",
+  "Influenza and pneumonia", "15", "3.2",
+  "Nephritis, nephrotic syndrome and nephrosis", "9", "1.9"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("count-causes", "label-causes")
+```
+
+## How did the scores compare across surveys? {#surveys}
+
+
+![Each bar counts adults in a range of reported scores. The marks on the horizontal axis go up by a factor of 4.](score-distribution.png){fig-alt="Histograms of the reported score in 1999–2000, 2001–02 and 2003–04 overlap. The last survey has more low scores."}
+
+```{r}
+#| echo: false
+report_code("exposure-histogram")
+```
+
+The median went from 13.7 in the first survey to 11.2 in the last one, but there's still quite a bit of overlap between the 3 surveys. Note that these are different people each time so I can't say that any one person's exposure went down.
+
+## What happened when I accounted for age? {#adjustment}
+
+![The groups were about the same size. The percentages are deaths from heart disease within 15 years.](heart-deaths.png){fig-alt="From the lowest to highest score group, the percentage who died from heart disease rose from 0.30% to 10.44%. Median age rose from 31 to 65."}
+
+```{r}
+#| echo: false
+report_code("heart-death-plot")
+```
+
+I used the groups for the graph, but I used the actual scores in the model. I was more interested in what happens if someone's reported score doubles than what happens if it goes up by 1, so I used `log2()` where going from 8 to 16 counts as the same change as going from 16 to 32. Either way I doubled the score, so when I exponentiate the coefficient for exposure I get the odds ratio for that doubling.
+
+With just exposure I got an odds ratio of 3.25, but once I accounted for age and the other variables that dropped to 1.48. I added the [background variables](about.qmd#models) all at once so I can't give age credit for the whole difference.
+
+The correlation between the logged score and logged PCB-169 was 0.73. People with higher scores tended to have higher PCB-169 levels too.
+
+When I added PCB-169 the odds ratio for doubling my score dropped again, this time from 1.48 to 1.18. I have a harder time telling the 2 apart when they tend to go up together.
+
+## Could I rank people in a different survey? {#ranking}
+
+I trained the models on 1999–2002 and tested them on 2003–04. The only difference between models was the score. I left out survey year in both.
+
+### Deaths by survey and model results
+
+I trained on 55 heart disease deaths and tested on 48.
+
+```{r}
+#| echo: false
+tribble(
+  ~`Survey`, ~`No`, ~`Yes`, ~`Use`,
+  "1999-2000", "740", "27", "Train",
+  "2001-2002", "829", "28", "Train",
+  "2003-2004", "971", "48", "Test"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("deaths-by-survey")
+```
+
+```{r}
+#| echo: false
+tribble(
+  ~`Model`, ~`Test AUC`,
+  "Without the score", "0.849",
+  "With the score", "0.859"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("test-models")
+```
+
+![Each point on a curve uses a different cutoff for who to flag.](roc-curves.png){fig-alt="The ROC curves with and without the reported score almost overlap. AUC was 0.859 with the score and 0.849 without it."}
+
+```{r}
+#| echo: false
+report_code("roc-plot")
+```
+
+The curves almost overlap. Adding the score raised the area under the curve (AUC) from 0.849 to 0.859. That's about 1 more correctly ranked `Yes` and `No` pair per 100. It doesn't mean I predicted 86% of people's outcomes correctly.
+
+## Why check the top 100? {#calls}
+
+Say a public health team could only follow up with 100 people. Would adding the score change who got a call? Sorting by the predicted probabilities, I'll take the highest 100 from each model and use a join to count how many people made both lists.
+
+```{r}
+#| echo: false
+tribble(
+  ~List, ~People, ~`Heart disease deaths`,
+  "Without the score", 100, 28,
+  "With the score", 100, 28,
+  "On both lists", 96, 27
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("top-predictions")
+```
+
+96 people made both lists, and each list included 28 of the 48 people who died from heart disease. Only 27 of those 28 were the same people. Adding the score picked up one person and missed another. I picked 100 as an example, not a medical cutoff. I can't tell whether a call would've helped anyone.
+
+[Part 2: What the lab actually detected](part2.qmd) · [Back to the presentation](index.qmd#exposure)

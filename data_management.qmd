@@ -1,0 +1,322 @@
+---
+title: "NHANES data prep"
+author: "Brandon Tran"
+format: pdf
+execute:
+  warning: false
+  message: false
+---
+
+## Vocab
+
+**[NHANES](https://www.cdc.gov/nchs/nhanes/about/index.html)** (National Health and Nutrition Examination Survey): the US survey I got my data from. People answer questions about their health and go in for a physical exam but only some of them had their blood tested for these chemicals.
+
+**[Dioxins and furans](https://www.who.int/news-room/fact-sheets/detail/dioxins-and-their-effects-on-human-health)**: two related groups of chemicals that can form during industrial processes or when waste burns. They build up in animal fat so most of our exposure comes from food, but the blood test can't tell me where any one person was exposed.
+
+**[TEQ](https://pmc.ncbi.nlm.nih.gov/articles/PMC2290740/#P3)** (toxic equivalent): I wanted to combine the blood tests, but adding up the results as is would count every chemical the same. Instead I compared each one to a dioxin called [TCDD](https://www.publichealth.va.gov/exposures/agentorange/basics.asp) (2,3,7,8-tetrachlorodibenzo-p-dioxin).
+
+**[PCBs](https://www.epa.gov/pcbs/learn-about-polychlorinated-biphenyls)** (polychlorinated biphenyls): chemicals once used in electrical equipment. Some of them, like [PCB-169](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/L28DFP_C.htm#LBXHXCLA), act like dioxins.
+
+## Matching the files
+
+I'm using [NHANES](https://wwwn.cdc.gov/nchs/nhanes/) from 1999 through 2004 and the [mortality files](https://www.cdc.gov/nchs/linked-data/mortality-files/index.html) (death records) through 2019.
+
+I want one row per person but I need 6 files per survey to get there. DEMO has the demographics, SMQ is the smoking questionnaire, BMX has the body measurements and MCQ asks about medical conditions. For the blood test results I used `LAB28POC` for 1999–2000, `L28POC_B` for 2001–02 and `L28DFP_C` for 2003–04. Each Deaths link follows the people from that survey through 2019, so the years on the left tell me when they were interviewed, not when they died.
+
+- **1999–2000:** [DEMO](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.xpt), [SMQ](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/SMQ.xpt), [BMX](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/BMX.xpt), [MCQ](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/MCQ.xpt), [LAB28POC](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/LAB28POC.xpt), [Deaths](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_1999_2000_MORT_2019_PUBLIC.dat)
+- **2001–2002:** [DEMO_B](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2001/DataFiles/DEMO_B.xpt), [SMQ_B](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2001/DataFiles/SMQ_B.xpt), [BMX_B](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2001/DataFiles/BMX_B.xpt), [MCQ_B](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2001/DataFiles/MCQ_B.xpt), [L28POC_B](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2001/DataFiles/L28POC_B.xpt), [Deaths](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_2001_2002_MORT_2019_PUBLIC.dat)
+- **2003–2004:** [DEMO_C](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/DEMO_C.xpt), [SMQ_C](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/SMQ_C.xpt), [BMX_C](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/BMX_C.xpt), [MCQ_C](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/MCQ_C.xpt), [L28DFP_C](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/L28DFP_C.xpt), [Deaths](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_2003_2004_MORT_2019_PUBLIC.dat)
+
+I'll load the packages and tell R where I put the files. I put the first 2 surveys in `data/nhanes_99_02/` and the last one in `data/`.
+
+```{r}
+#| message: false
+library(tidyverse)
+library(haven)
+library(gt)
+
+folder <- Sys.getenv("NHANES_DATA", unset = "data")
+earlier <- file.path(folder, "nhanes_99_02")
+```
+
+`SEQN` (the participant's ID number) tells me which records belong to the same person. Since the mortality files don't have column names I used the [NCHS mortality dictionary](https://www.cdc.gov/nchs/data/datalinkage/public-use-linked-mortality-files-data-dictionary.pdf) to figure out which columns to read.
+
+```{r}
+read_deaths <- function(path) {
+  read_fwf(
+    path,
+    #the numbers tell R where each field starts and ends on a line
+    #status tells me if the person died, months counts from the interview
+    fwf_cols(SEQN = c(1, 6), eligible = c(15, 15), status = c(16, 16),
+             cause = c(17, 19), months = c(43, 45)),
+    col_types = "iiiii", na = c("", ".")
+  )
+}
+```
+
+## How I got my exposure score
+
+I checked the lab codebooks for [1999 and 2000](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/LAB28POC.htm), [2001 and 2002](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2001/DataFiles/L28POC_B.htm) and [2003 and 2004](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/L28DFP_C.htm) and found that all 3 surveys had results for the same 6 dioxins and 9 furans, so I used those 15 every time.
+
+For example, if I search for TCDD I get both `LBXTCD` and `LBXTCDLA`. The `LBX` tells me they're both lab results, but I used the one ending in `LA` (lipid adjusted) since NHANES already accounted for the amount of fat in the blood. The units are pg/g lipid (picograms per gram of fat), where a picogram is a trillionth of a gram.
+
+Here's where I found that column in [1999 and 2000](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/LAB28POC.htm#LBXTCDLA), [2001 and 2002](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2001/DataFiles/L28POC_B.htm#LBXTCDLA) and [2003 and 2004](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/L28DFP_C.htm#LBXTCDLA). I matched each chemical to the WHO 2005 TEF column in [Table 1 of the World Health Organization (WHO) review](https://pmc.ncbi.nlm.nih.gov/articles/PMC2290740/#T1).
+
+A TEF (toxic equivalency factor) tells me how much each chemical counts compared to TCDD, so TCDD itself gets a 1. Note that the 1 is what I'm multiplying by, not how much TCDD was in someone's blood.
+
+### How to read the NHANES codes
+
+If you look at `LBXD01LA` and `LBXF01LA` the only difference is one letter, but D01 is a dioxin and F01 is a furan so I can't just go by the 01. TCDD uses `TCD` instead of a D and a number. I'll put the NHANES column names next to the chemical names and WHO factors so I can check all 15 matches at once.
+
+```{r}
+# Without this, the PDF puts some tables before the questions they answer.
+pdf_table <- function(data) {
+  data |> gt() |> tab_options(latex.use_longtable = TRUE)
+}
+
+chemicals <- tribble(
+  ~Type,     ~NHANES,     ~Chemical,               ~`WHO factor`,
+  "Dioxin",  "LBXTCDLA",  "2,3,7,8-TCDD",          1,
+  "Dioxin",  "LBXD01LA",  "1,2,3,7,8-PeCDD",       1,
+  "Dioxin",  "LBXD03LA",  "1,2,3,6,7,8-HxCDD",     0.1,
+  "Dioxin",  "LBXD04LA",  "1,2,3,7,8,9-HxCDD",     0.1,
+  "Dioxin",  "LBXD05LA",  "1,2,3,4,6,7,8-HpCDD",   0.01,
+  "Dioxin",  "LBXD07LA",  "OCDD",                  0.0003,
+  "Furan",   "LBXF01LA",  "2,3,7,8-TCDF",          0.1,
+  "Furan",   "LBXF02LA",  "1,2,3,7,8-PeCDF",       0.03,
+  "Furan",   "LBXF03LA",  "2,3,4,7,8-PeCDF",       0.3,
+  "Furan",   "LBXF04LA",  "1,2,3,4,7,8-HxCDF",     0.1,
+  "Furan",   "LBXF05LA",  "1,2,3,6,7,8-HxCDF",     0.1,
+  "Furan",   "LBXF06LA",  "1,2,3,7,8,9-HxCDF",     0.1,
+  "Furan",   "LBXF07LA",  "2,3,4,6,7,8-HxCDF",     0.1,
+  "Furan",   "LBXF08LA",  "1,2,3,4,6,7,8-HpCDF",   0.01,
+  "Furan",   "LBXF10LA",  "OCDF",                  0.0003
+)
+
+#show 0.0003 instead of 3e-04
+options(scipen = 999)
+chemicals |> pdf_table()
+```
+
+I followed the [TEQ calculation in the review](https://pmc.ncbi.nlm.nih.gov/articles/PMC2290740/#P3). For each person, I multiplied each blood level by its factor and added all 15 results. So `LBXTCDLA × 1` uses that person's TCDD level, while `LBXF02LA × 0.03` counts 3% of their level of that furan. The sum is my `exposure_score` in pg TEQ/g lipid.
+
+### Why not include PCB-169?
+
+I kept PCB-169 (`LBXHXCLA`) in its own column since it's a PCB, not one of the 6 dioxins or 9 furans. That way I can add it to the third model and see how much the odds ratio for doubling my original score changes without changing what's in the score.
+
+I still required all 18 lab results (15 dioxins and furans and 3 PCBs) so I could compare the models on the same people. That's a stricter rule than I needed for the score. None of the PCBs count toward my partial TEQ.
+
+I originally just checked for missing results, but it turns out I also needed the flag that goes with each result. For example, if `LBDTCDLC` is 0 the lab detected TCDD, whereas a 1 means it was below the limit of detection (LOD). In that case [NHANES already put in the limit divided by the square root of 2](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/L28DFP_C.htm#Analytic_Notes) for `LBXTCDLA`, so I kept that number for Part 1 and the flag for Part 2. I kept the [PCB-169 flag](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/L28DFP_C.htm#LBDHXCLC) (`LBDHXCLC`) as `pcb_flag` so I wouldn't accidentally count it with the 15 flags for the score.
+
+```{r}
+#the middle 3 letters or numbers match, so LBXTCDLA goes with LBDTCDLC
+codes <- chemicals$NHANES |> str_remove("LBX") |> str_remove("LA")
+flags <- paste0("LBD", codes, "LC")
+
+exposure <- function(lab) {
+  lab |>
+    #these 3 columns are PCB-81, PCB-126 and PCB-169, in that order
+    drop_na(LBXTC2LA, LBXPCBLA, LBXHXCLA) |>
+    mutate(
+      #same order as the table, one blood level times one factor
+      dioxin_score =
+        LBXTCDLA * 1 + LBXD01LA * 1 + LBXD03LA * 0.1 +
+        LBXD04LA * 0.1 + LBXD05LA * 0.01 + LBXD07LA * 0.0003,
+      furan_score =
+        LBXF01LA * 0.1 + LBXF02LA * 0.03 + LBXF03LA * 0.3 +
+        LBXF04LA * 0.1 + LBXF05LA * 0.1 + LBXF06LA * 0.1 +
+        LBXF07LA * 0.1 + LBXF08LA * 0.01 + LBXF10LA * 0.0003,
+
+      #my TEQ covers just these 6 dioxins and 9 furans
+      exposure_score = dioxin_score + furan_score
+    ) |>
+    #if any of the 15 results is missing, the whole score is missing
+    drop_na(exposure_score) |>
+    select(SEQN, lab_weight, pcb169 = LBXHXCLA, pcb_flag = LBDHXCLC,
+           exposure_score,
+           all_of(chemicals$NHANES), all_of(flags))
+}
+```
+
+## Putting the surveys together
+
+The part I needed AI help with was figuring out which files and [survey weights](https://wwwn.cdc.gov/nchs/nhanes/tutorials/Weighting.aspx) went together. I'll use `read_survey()` to read and join the 6 files for one survey at a time.
+
+For 1999 through 2002 the lab weight is called `WTSPO4YR` and for 2003 and 2004 it's `WTSC2YR`. I'm only checking that it's positive so I know who's in the lab sample. I'm counting each person once, not using the size of their weight.
+
+```{r}
+read_survey <- function(path, suffix, lab_file, years) {
+  #SMQ.xpt, SMQ_B.xpt and SMQ_C.xpt are all smoking questionnaires
+  survey_file <- function(name) {
+    read_xpt(file.path(path, paste0(name, suffix, ".xpt")))
+  }
+
+  #DEMO (demographics) has age, sex, race and ethnicity, education and income
+  people <- survey_file("DEMO") |>
+    select(SEQN, age = RIDAGEYR, sex = RIAGENDR, race = RIDRETH1,
+           education = DMDEDUC2, income_ratio = INDFMPIR) |>
+    mutate(cycle = years)
+
+  lab <- read_xpt(file.path(path, lab_file))
+  if (years == "2003_2004") {
+    lab <- rename(lab, lab_weight = WTSC2YR)
+  } else {
+    lab <- rename(lab, lab_weight = WTSPO4YR)
+  }
+
+  #SMQ (smoking questionnaire): did they smoke at least 100 cigarettes ever?
+  smoking <- survey_file("SMQ") |> select(SEQN, ever_smoked = SMQ020)
+  #BMX (body measurements): BMI (body mass index) uses weight and height
+  body <- survey_file("BMX") |> select(SEQN, bmi = BMXBMI)
+  #MCQ (medical conditions questionnaire): has a doctor ever told them
+  #they had any of these? Angina is chest pain from low blood flow to the heart
+  history <- survey_file("MCQ") |>
+    select(SEQN, heart_failure = MCQ160B, coronary_disease = MCQ160C,
+           angina = MCQ160D, heart_attack = MCQ160E, stroke = MCQ160F)
+  death_file <- paste0("NHANES_", years, "_MORT_2019_PUBLIC.dat")
+  deaths <- read_deaths(file.path(path, death_file))
+
+  #one row per person in each file
+  people |>
+    left_join(exposure(lab), by = "SEQN", relationship = "one-to-one") |>
+    left_join(smoking, by = "SEQN", relationship = "one-to-one") |>
+    left_join(body, by = "SEQN", relationship = "one-to-one") |>
+    left_join(history, by = "SEQN", relationship = "one-to-one") |>
+    left_join(deaths, by = "SEQN", relationship = "one-to-one")
+}
+```
+
+Now I'll stack the 3 surveys with `rbind()` and compare the number of rows to the number of different IDs. If I counted somebody twice I'd have more rows than IDs.
+
+```{r}
+#LAB28POC, L28POC_B and L28DFP_C are the lab files for the 3 surveys
+survey <- rbind(
+  read_survey(earlier, "", "LAB28POC.xpt", "1999_2000"),
+  read_survey(earlier, "_B", "L28POC_B.xpt", "2001_2002"),
+  read_survey(folder, "_C", "L28DFP_C.xpt", "2003_2004")
+)
+
+id_check <- survey |> summarise(rows = n(), ids = n_distinct(SEQN))
+id_check |> pdf_table()
+```
+
+Since I have more years of data for someone interviewed in 1999 than I do for someone interviewed in 2004, I only looked at the first 15 years after each person's interview. If they died from heart disease (cause 001) within those 15 years I counted that as a `Yes`, whereas if they lived that long or died from another known cause first I counted that as a `No`. If I couldn't tell either way I left it missing.
+
+```{r}
+survey <- survey |>
+  mutate(
+    cycle = str_replace(cycle, "_", "-"),
+    sex = factor(sex, 1:2, c("Male", "Female")),
+    race = factor(race, 1:5),
+    education = factor(education, 1:5),
+    ever_smoked = factor(ever_smoked, 1:2, c("Yes", "No")),
+
+    #all 5 answers need to be no
+    no_history = heart_failure == 2 & coronary_disease == 2 &
+                 angina == 2 & heart_attack == 2 & stroke == 2,
+
+    #heart_death_15yr: death from heart disease within 15 years
+    #eligible = 1 means the record could be linked. Cause 001 reads in as 1
+    heart_death_15yr = case_when(
+      eligible == 1 & (status == 0 | status == 1) & months > 180 ~ 0,
+      eligible == 1 & status == 0 & months == 180 ~ 0,
+      eligible == 1 & status == 1 & months <= 180 ~ as.numeric(cause == 1)
+    )
+  )
+```
+
+I only kept people 20 and older who answered `No` to all [5 questions](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/MCQ_C.htm#MCQ160B) about cardiovascular disease (CVD): heart failure, coronary heart disease, angina, heart attack and stroke. I'll also need a positive lab weight, a known outcome and all the predictors so I can compare the models on the same people.
+
+```{r}
+#count actual ppl here, not how many people they represent
+adults <- survey |> filter(age >= 20, lab_weight > 0)
+linked <- adults |> filter(eligible == 1)
+no_cvd <- linked |> filter(no_history)
+known <- no_cvd |> drop_na(heart_death_15yr)
+people <- known |>
+  drop_na(age, sex, race, ever_smoked, bmi, education, income_ratio) |>
+  mutate(outcome = factor(heart_death_15yr, 0:1, c("No", "Yes")))
+```
+
+How many people did I lose each time I filtered the data?
+
+```{r}
+#| purl: false
+tribble(
+  ~`Who I kept`,             ~People,
+  "Adults with lab results", nrow(adults),
+  "Eligible for linkage",    nrow(linked),
+  "No prior CVD",            nrow(no_cvd),
+  "Known at 15 yrs",         nrow(known),
+  "Complete predictors",     nrow(people)
+) |> pdf_table()
+```
+
+I lost 295 people in the last step. I'll go back to the people I had right before `drop_na()` and count what's missing in each column, then add those counts together.
+
+```{r}
+#| purl: false
+missing_counts <- known |>
+  summarise(Smoking = sum(is.na(ever_smoked)), BMI = sum(is.na(bmi)),
+            Education = sum(is.na(education)), Income = sum(is.na(income_ratio))) |>
+  mutate(Total = Smoking + BMI + Education + Income)
+
+missing_counts |>
+  rename(`Income / poverty line` = Income) |>
+  pdf_table()
+```
+
+Note: 2 + 77 + 2 + 222 = 303 missing values, not 303 people. The counts don't have to add up to 295 since someone could be missing more than one thing. In fact, 287 people were missing one thing and 8 were missing two.
+
+I'll check the overlap by counting how many of those 4 things each person was missing. That should also tell me if I missed any other reason for dropping someone.
+
+```{r}
+known |>
+  mutate(missing = is.na(ever_smoked) + is.na(bmi) +
+                   is.na(education) + is.na(income_ratio)) |>
+  count(missing) |>
+  pdf_table()
+```
+
+### What did people die from?
+
+Now that I know who I'm keeping, I'll count the underlying causes of death in the first 180 months. I'm counting each person once using the [NCHS codes](https://www.cdc.gov/nchs/data/datalinkage/public-use-linked-mortality-files-data-dictionary.pdf), without survey weights. The codes go from 001 to 010, but R read them in as numbers so I'll match 1 to heart disease, 2 to cancer and so on.
+
+```{r}
+causes <- people |>
+  filter(status == 1, months <= 180) |>
+  count(cause, sort = TRUE)
+cause_names <- c("Heart disease", "Cancer",
+                 "Chronic lower respiratory diseases", "Accidents",
+                 "Cerebrovascular diseases", "Alzheimer's disease",
+                 "Diabetes", "Influenza and pneumonia",
+                 "Nephritis, nephrotic syndrome and nephrosis", "All other causes")
+
+causes |>
+  mutate(Cause = cause_names[cause], Percent = round(100 * n / sum(n), 1)) |>
+  select(Cause, Deaths = n, Percent) |>
+  pdf_table()
+```
+
+Of the 471 people who died, 121 fell under “All other causes” which lumps a bunch of different causes together. Cancer was the most common named cause (120), followed by heart disease (103).
+
+### What else did NHANES put in for me?
+
+I got a number for PCB-169 for everyone I kept, but how often was it a substitute? I also checked the limits on the demographics. NHANES records [ages of 85 and up](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/DEMO_C.htm#RIDAGEYR) as 85 and [income ratios of 5 and up](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/DEMO_C.htm#INDFMPIR) as 5. I left those values alone. A 5 tells me someone's family income was at least 5 times the poverty threshold, not necessarily exactly 5 times.
+
+```{r}
+people |>
+  group_by(cycle) |>
+  summarise(Adults = n(), `PCB-169 below limit` = sum(pcb_flag == 1),
+            `Age 85+` = sum(age == 85), `Income ratio 5+` = sum(income_ratio == 5)) |>
+  pdf_table()
+```
+
+### What did I end up with?
+
+I'll count the rows first and use `glimpse()` to show the columns. I'm asking for the first 0 rows on purpose so I don't print anyone's health records.
+
+```{r}
+nrow(people)
+people |> head(0) |> glimpse()
+```

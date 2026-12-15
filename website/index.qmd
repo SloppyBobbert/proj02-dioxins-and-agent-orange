@@ -1,0 +1,1108 @@
+---
+title: "Dioxins, furans and heart disease"
+author: "Brandon Tran"
+execute:
+  message: false
+---
+
+Open **R code** below a table or chart to see the code. See the [full report](report.html) for the complete analysis.
+
+```{r}
+#| include: false
+source("report-code.R")
+```
+
+## 1. Introduction {#question}
+
+My parents are Vietnamese refugees and came here to America on boats fleeing the war. My mom's from Huế, and growing up, I never really thought about how odd it was that so many of my relatives and family friends my age had birth defects.
+
+My first goal was to link historical records of Agent Orange spraying during the war to the birth defects and other health issues I was seeing in families I knew. I'd heard about the spraying around Huế and wondered if any of it made its way into the water people were using.
+
+### Huế
+
+I filtered the [War Legacies Data Dashboard](https://experience.arcgis.com/experience/70dd78951d9e454faaf78fa8f265744f/page/Regional-War-Legacies/) to show just Agent Orange. Look for Huế near the bend in the river, then follow the orange lines to the southwest. Those are recorded spray routes.
+
+![Agent Orange spray records near Huế. [War Legacies Data Dashboard](https://experience.arcgis.com/experience/70dd78951d9e454faaf78fa8f265744f/page/Regional-War-Legacies/), Herbicide Sprays data collected by Hatfield Group.](arcgis-hue.jpg){fig-alt="Huế is near the top right of the map. Orange spray lines appear west and south of the city, with several crossing the hills to the southwest."}
+
+[How to get this view on the dashboard](vietnam.qmd#spray-map)
+
+### Regional map
+
+Here's what the same records look like when I zoom out. Huế is north of Đà Nẵng.
+
+![Regional view of the [War Legacies Data Dashboard](https://experience.arcgis.com/experience/70dd78951d9e454faaf78fa8f265744f/page/Regional-War-Legacies/) with only Orange selected. [Herbicide Sprays data](https://www.arcgis.com/home/item.html?id=f57ec6240fa8491891c7c6528e59ac4e) collected by Hatfield Group.](arcgis-regional.jpg){fig-alt="The regional map shows Agent Orange spray records across central and southern Vietnam. Huế is inland near the coast, north of Da Nang. The legend lists all herbicides, but only orange lines appear on the map."}
+
+### 1962 photograph
+
+![South Vietnam, 1962. A US Air Force plane sprays a defoliant near a road. The [photo record](https://commons.wikimedia.org/wiki/File:UC-123B_Ranch_Hand_spraying_1962.jpg) doesn’t identify which one.](south-vietnam-1962.jpg){width="78%" fig-alt="A plane flying over forest in South Vietnam leaves two trails of spray near a road."}
+
+I could find records of how much was sprayed and generally where. But even if I knew exactly where somebody's parents lived, where did they get their water? How much of anything in that water actually got into their bodies?
+
+### What about the VA benefits for children of Vietnam veterans?
+
+I even found a [VA page on birth defects](https://www.publichealth.va.gov/exposures/agentorange/birth-defects/children-women-vietnam-vets.asp). The benefits on that page are tied to the mother's military service in Vietnam, not to proof of Agent Orange exposure, but this didn't answer [my question about Huế](vietnam.qmd#birth-defects).
+
+### How did I get from Vietnam to heart disease in the US?
+
+What caught my attention was that [Agent Orange contained traces of TCDD](https://www.publichealth.va.gov/exposures/agentorange/basics.asp), a type of dioxin. [Rappe and colleagues](https://www.sciencedirect.com/science/article/abs/pii/0045653578901534) found furans in [a sample of Agent Orange](https://www.nal.usda.gov/sites/default/files/agent-orange/05759.pdf#page=5) too.
+
+The part I couldn't get past was how I'd go from a line on that map to a number for somebody in my family. Say I found a record of the US military spraying near a rice field. I still wouldn't know how much got into the field, what made it into the surrounding drinking water or food, or how much of it somebody actually took in. And I was trying to link that to their kids' health decades later.
+
+So I backed up a step. Instead of trying to work out what was in somebody's blood from where they lived, could I find data where somebody had already tested their blood?
+
+That's how I came across [NHANES](https://www.cdc.gov/nchs/nhanes/about/index.html), the National Health and Nutrition Examination Survey. I couldn't follow parents and their children in Huế. Dioxins can [stay in the body for years](https://www.who.int/news-room/fact-sheets/detail/dioxins-and-their-effects-on-human-health), but that doesn't mean the lab can pick up every amount. What I could do was start with adults in the US, look at what the lab reported and see who later died from heart disease. Which led me to my research question:
+
+> ***Among the US adults in my NHANES sample, were higher reported blood levels of dioxins and furans, combined as a toxic equivalent (TEQ) score, associated with higher odds of dying from heart disease within 15 years?***
+
+I figured the odds would go up with a person's toxicity score, but if a public health team already knows someone's age and smoking history, how much more would the blood test tell them?
+
+## 2. Data source {#data}
+
+[Download the source data](data.qmd) · [Data management notebook](data_management.pdf)
+
+I used [3 surveys from 1999 through 2004](about.qmd). The National Center for Health Statistics had already matched eligible participants to the National Death Index, so I could follow them through 2019.
+
+NHANES measured the same 6 dioxins and 9 furans in 1999–2000, 2001–02 and 2003–04. That's 3 groups of people, not 3 tests on the same people.
+
+Most of our [exposure to dioxins](https://www.who.int/news-room/fact-sheets/detail/dioxins-and-their-effects-on-human-health) comes from food. Finding TCDD in somebody's blood couldn't tell me they'd been exposed to Agent Orange.
+
+## 3. Data preparation {#prep}
+
+### How did I get from 31,126 people to 2,643?
+
+I had someone's age in one file, their smoking history in another and their blood test in a third. I matched them by participant ID and ended up with 31,126 rows and 31,126 different IDs.
+
+If I started with the lab file I'd never see the people who didn't get a blood test. So I started with demographics and used `left_join()` to add smoking, body measurements, medical history, blood tests and death records. That way I could see exactly where people dropped out.
+
+#### What did I know before I required a blood test?
+
+```{r}
+library(tibble)
+library(gt)
+```
+
+```{r}
+#| echo: false
+tribble(
+  ~`Rows`, ~`Different participant IDs`,
+  "31126", "31126"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("participant-ids")
+```
+
+The counts match, so nobody got counted twice when I stacked the surveys. I still had kids and people who weren't eligible for a match to the death records. Here's what happened when I tried to classify everybody.
+
+```{r}
+#| echo: false
+tribble(
+  ~`Survey`, ~`Yes`, ~`No`, ~`Unknown`,
+  "1999-2000", "366", "5078", "4521",
+  "2001-2002", "337", "5649", "5053",
+  "2003-2004", "391", "5216", "4515"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("classify-outcomes")
+```
+
+If I add up the last column I get 14,089 people I couldn't put in either group. That's out of all 31,126 people in the surveys, including kids and people I couldn't link to the mortality files. It'd be pretty misleading to say I lost 14,089 adults from my study when I haven't even checked who was old enough and had the blood tests yet.
+
+I kept adults 20 and older with no reported history of cardiovascular disease. I required all 18 lab results, including 3 polychlorinated biphenyls (PCBs), even though only 15 chemicals went into my score.
+
+Somebody interviewed in 1999 had 5 more years of follow-up than somebody interviewed in 2004. So I stopped at 15 years for everybody. A heart disease death by then was a `Yes`. Living that long or dying of something else first was a `No`.
+
+I needed a `No` to all 5 questions about heart failure, coronary heart disease, angina, heart attack and stroke. I also checked that each person had a positive lab weight. That's how I checked who was in the lab sample, not how much I counted them for.
+
+```{r}
+#| echo: false
+tribble(
+  ~`Who I kept`, ~Adults,
+  "Adults with lab results", 3323,
+  "Eligible for a match to death records", 3319,
+  "No reported cardiovascular disease", 2939,
+  "Known outcome at 15 years", 2938,
+  "Complete information for the models", 2643
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("keep-adults")
+```
+
+Of the 3,323 adults in that first row I only lost 4 at the linkage step. Another 380 reported a history of cardiovascular disease. After that I only lost one person because I couldn't tell what happened by year 15. So at this point I knew the outcome for 2,938 people. How did I end up with 2,643?
+
+There's a tradeoff here. I don't need anybody's income to fit a model with just the score. But if I used all 2,938 people for that one and 2,643 for the next one, I'd be changing who went into the model at the same time I was changing what I put in it. I'll try separating those 2 things in my limitations.
+
+#### Why were there 303 missing values but only 295 people left out?
+
+I lost 295 people in that last step. When I counted what was missing I got 303 missing values, not 303 people. Turns out 287 people were missing one thing and 8 were missing two. I'll come back to who I left out.
+
+```{r}
+#| echo: false
+tribble(
+  ~`What was missing`, ~`Count`,
+  "Smoking", 2,
+  "BMI", 77,
+  "Education", 2,
+  "Income / poverty line", 222,
+  "Total missing values", 303
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("missing-fields")
+```
+
+```{r}
+#| echo: false
+tribble(
+  ~`Missing values per person`, ~`People`,
+  "0", "2643",
+  "1", "287",
+  "2", "8"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("missing-per-person")
+```
+
+If all 222 people missing income had everything else, I could've gotten them all back by leaving income out. I'll check how many I actually got back in the limitations.
+
+### How do you add up 15 different chemicals?
+
+#### Why are there 2 columns for TCDD?
+
+TCDD shows up in the lab file as both `LBXTCD` and `LBXTCDLA`, so which one do I use? I used the one ending in `LA` since NHANES already accounted for how much fat was in the blood. The units are picograms per gram of fat.
+
+I used the [World Health Organization's toxicity factors](https://pmc.ncbi.nlm.nih.gov/articles/PMC2290740/#P3) to put everything on the same scale. Each factor tells me how much that chemical counts compared to TCDD.
+
+Say I had 10 picograms per gram of fat for each of these 2 chemicals. How much would I actually add to the score?
+
+```{r}
+tribble(
+  ~Chemical, ~`Level (pg/g lipid)`, ~Factor,
+  "TCDD", 10, 1,
+  "F01", 10, 0.1
+) |>
+  dplyr::mutate(`Added to score` = `Level (pg/g lipid)` * Factor) |>
+  gt()
+```
+
+I'd get 11, not 20. Mine is a partial TEQ since I only used [those 15 chemicals](about.qmd#how-did-i-get-one-score-from-15-blood-tests).
+
+But I could also get 11 from 1 of TCDD and 100 of F01. Same score, completely different amounts of TCDD. That's a problem if I turn around and try to answer my original question about Agent Orange with just that score.
+
+#### Which 15 lab results went into the score?
+
+The first 6 are dioxins, the last 9 are furans. The column names come straight from NHANES. The factors come from the [WHO 2005 column in Table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC2290740/#T1).
+
+```{r}
+#| echo: false
+tribble(
+  ~`Type`, ~`NHANES`, ~`Chemical`, ~`Factor`,
+  "Dioxin", "LBXTCDLA", "2,3,7,8-TCDD", "1.0000",
+  "Dioxin", "LBXD01LA", "1,2,3,7,8-PeCDD", "1.0000",
+  "Dioxin", "LBXD03LA", "1,2,3,6,7,8-HxCDD", "0.1000",
+  "Dioxin", "LBXD04LA", "1,2,3,7,8,9-HxCDD", "0.1000",
+  "Dioxin", "LBXD05LA", "1,2,3,4,6,7,8-HpCDD", "0.0100",
+  "Dioxin", "LBXD07LA", "OCDD", "0.0003",
+  "Furan", "LBXF01LA", "2,3,7,8-TCDF", "0.1000",
+  "Furan", "LBXF02LA", "1,2,3,7,8-PeCDF", "0.0300",
+  "Furan", "LBXF03LA", "2,3,4,7,8-PeCDF", "0.3000",
+  "Furan", "LBXF04LA", "1,2,3,4,7,8-HxCDF", "0.1000",
+  "Furan", "LBXF05LA", "1,2,3,6,7,8-HxCDF", "0.1000",
+  "Furan", "LBXF06LA", "1,2,3,7,8,9-HxCDF", "0.1000",
+  "Furan", "LBXF07LA", "2,3,4,6,7,8-HxCDF", "0.1000",
+  "Furan", "LBXF08LA", "1,2,3,4,6,7,8-HpCDF", "0.0100",
+  "Furan", "LBXF10LA", "OCDF", "0.0003"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("teq-factors")
+```
+
+One thing I had to check was F08, where the first 2 codebooks say HxCDF (6 chlorines) but list 7 positions. I went with HpCDF (7) since those positions match the 2003–04 codebook and the WHO table.
+
+I kept [PCB-169](https://www.epa.gov/pcbs/learn-about-polychlorinated-biphenyls) separate. It acts like a dioxin too, so I wanted to see what happened if I accounted for it without changing what went into my score.
+
+## 4. Analysis methods {#methods}
+
+Since my outcome was a `Yes` or a `No`, I went with logistic regression like we did in AE11 when we looked at who got a callback.
+
+I was more interested in what happens if someone's score doubles, so I used `log2()`. Going from 8 to 16 counts as the same change as going from 16 to 32.
+
+I fit the first model with just the score. For the second I added age, age squared, sex, race and ethnicity, smoking history, BMI, education, income relative to the poverty line and survey year. Then I added PCB-169 to the third.
+
+I counted each person once, without survey weights. My results describe the 2,643 adults in my sample, not the US population.
+
+### How much difference could survey weights make?
+
+NHANES gave some groups a higher chance of being picked than others. Say 1 out of 3 people died from heart disease. That's 33% of my sample. But if that person represented twice as many people as either of the others, the [weighted percentage](about.qmd#models) would be 2 out of 4, or 50%.
+
+I originally tried using survey weights. Here I'm asking about the 2,643 people I kept, so I counted each person once. My results describe my sample, not the US population.
+
+## 5. Part 1: Reported scores {#exposure}
+
+### What did I find when I used the numbers NHANES gave me?
+
+Were the people who died from heart disease already older or more likely to have smoked? Here's what I knew about them at the survey. The columns tell me whether they died from heart disease within 15 years.
+
+```{r}
+#| echo: false
+tribble(
+  ~`At the survey`, ~`No (2,540)`, ~`Yes (103)`,
+  "Median age", 43, 73,
+  "Smoked 100+ cigarettes (%)", 48, 54,
+  "Median score (pg TEQ/g lipid)", 12.3, 21.9,
+  "Median PCB-169 (pg/g lipid)", 13, 31
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("participant-summary")
+```
+
+The first thing I noticed was the difference in age, 73 compared to 43. The median score was also higher, 21.9 compared to 12.3. How much of that difference in exposure had to do with age?
+
+#### Compare age, smoking, BMI, income and blood levels
+
+For age and the other measurements I put the median first and the middle 50% in parentheses. For smoking I put the number of people and the percentage of that column.
+
+```{r}
+#| echo: false
+tribble(
+  ~`At the survey`, ~`No (2,540)`, ~`Yes (103)`,
+  "Age (yrs)", "43 (31, 60)", "73 (64, 81)",
+  "Smoked 100+ cigarettes", "1,208 (48%)", "56 (54%)",
+  "BMI", "27 (24, 31)", "27 (24, 30)",
+  "Income / poverty line", "2.34 (1.21, 4.24)", "1.70 (1.07, 2.98)",
+  "Dioxins + furans (pg TEQ/g lipid)", "12.3 (8.6, 17.6)", "21.9 (15.5, 32.6)",
+  "PCB-169 (pg/g lipid)", "13 (7, 25)", "31 (22, 55)"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("participant-summary")
+```
+
+Look at the numbers in parentheses for age. The middle 50% went from 31 to 60 in the `No` column and 64 to 81 in the `Yes` column. They don't even overlap. Now look at the scores. The middle 50% went from 8.6 to 17.6 and 15.5 to 32.6, so a score of 16 would put somebody in the middle half of either group. I can see a pretty big difference in the medians without having an obvious place to draw a line between the 2 groups.
+
+The median BMI was 27 either way. Smoking was 54% compared to 48%, but that row's easy to read backwards. Of the 103 people who died from heart disease, 56 had smoked at least 100 cigarettes. It doesn't mean 54% of the smokers died from heart disease.
+
+#### Compare sex, survey, race and ethnicity, and education
+
+These percentages are within the `No` and `Yes` columns. For example, the last survey contributed 47% of the heart disease deaths but only 38% of the people in the other column.
+
+```{r}
+#| echo: false
+tribble(
+  ~`At the survey`, ~`No (2,540)`, ~`Yes (103)`,
+  "Sex", "", "",
+  "Male", "1,134 (45%)", "55 (53%)",
+  "Female", "1,406 (55%)", "48 (47%)",
+  "Survey", "", "",
+  "1999-2000", "740 (29%)", "27 (26%)",
+  "2001-2002", "829 (33%)", "28 (27%)",
+  "2003-2004", "971 (38%)", "48 (47%)",
+  "Race and ethnicity", "", "",
+  "Mexican American", "588 (23%)", "14 (14%)",
+  "Other Hispanic", "130 (5.1%)", "2 (1.9%)",
+  "Non-Hispanic White", "1,259 (50%)", "59 (57%)",
+  "Non-Hispanic Black", "452 (18%)", "26 (25%)",
+  "Other, including multiracial", "111 (4.4%)", "2 (1.9%)",
+  "Education", "", "",
+  "Below 9th grade", "328 (13%)", "22 (21%)",
+  "Grades 9-12, no diploma", "423 (17%)", "16 (16%)",
+  "High school or GED", "573 (23%)", "25 (24%)",
+  "Some college or associate degree", "699 (28%)", "20 (19%)",
+  "College graduate or above", "517 (20%)", "20 (19%)"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("participant-summary")
+```
+
+Of the people who died from heart disease, 21% had less than a 9th grade education compared to 13% in the other group. I also know the 2 groups were about 30 years apart in median age. I can't tell how much of that difference in schooling I'd still see comparing people the same age.
+
+But how many people in that `No` column actually died from something else? [368 of them](part1.qmd#people).
+
+#### What happened to all 2,643 people over those 15 years?
+
+```{r}
+#| echo: false
+tribble(
+  ~`Among the 2,540 counted as No`, ~`Adults`,
+  "Alive at 15 years", 2172,
+  "Died from another cause", 368,
+  "Total", 2540
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("other-outcomes")
+```
+
+I counted 368 deaths from other causes as `No`. Someone who died of cancer in year 1 couldn't die from heart disease in year 10, but got the same `No` as someone who lived all 15 years. A heart attack they survived wouldn't count either.
+
+```{r}
+#| echo: false
+tribble(
+  ~`Cause of death`, ~`Deaths`, ~`Percent`,
+  "All other causes", "121", "25.7",
+  "Cancer", "120", "25.5",
+  "Heart disease", "103", "21.9",
+  "Chronic lower respiratory diseases", "25", "5.3",
+  "Cerebrovascular diseases", "21", "4.5",
+  "Alzheimer's disease", "21", "4.5",
+  "Accidents", "18", "3.8",
+  "Diabetes", "18", "3.8",
+  "Influenza and pneumonia", "15", "3.2",
+  "Nephritis, nephrotic syndrome and nephrosis", "9", "1.9"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("count-causes", "label-causes")
+```
+
+Of the 471 deaths, 121 were lumped together under “All other causes” (010). The most common named cause was cancer (002) with 120 deaths, followed by heart disease (001) with 103 and chronic lower respiratory diseases (003) with 25.
+
+So did 21.9% or 3.9% die from heart disease? Same 103 deaths, but 21.9% is out of the 471 who died. My question starts at the survey, before I knew who'd die, so I used all 2,643 people and got 3.9%.
+
+### How did the scores compare across surveys?
+
+Before using the last survey to check my predictions I wanted to see if I was even looking at a similar range of scores in all 3 surveys.
+
+![Each bar counts adults in a range of reported scores. The marks on the horizontal axis go up by a factor of 4.](score-distribution.png){fig-alt="Histograms of the reported score in 1999–2000, 2001–02 and 2003–04 overlap. The last survey has more low scores."}
+
+```{r}
+#| echo: false
+report_code("exposure-histogram")
+```
+
+The medians went from 13.71 to 12.42 to 11.17 pg TEQ/g lipid. Keep that drop in mind for Part 2.
+
+#### Was the last survey just bigger?
+
+```{r}
+#| echo: false
+tribble(
+  ~`Survey`, ~`Adults`, ~`Median score`,
+  "1999-2000", "767", "13.7",
+  "2001-2002", "857", "12.4",
+  "2003-2004", "1019", "11.2"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("survey-scores")
+```
+
+The last survey had more low scores but also more people. If I doubled the number of people at every score I'd make every bar twice as tall without changing the median. If I had to make a prediction for somebody with a score of 12 in the last survey, I had plenty of people around 12 to learn from in the earlier ones. What I hadn't checked yet was whether a 12 meant the same thing in all 3 surveys.
+
+### What percentage died from heart disease within 15 years?
+
+I split the scores at the 25th, 50th and 75th percentiles so each group had about the same number of people.
+
+#### Percent who died
+
+![Heart disease deaths within 15 years. The ages below the bars are the group medians.](heart-deaths.png){fig-alt="From the lowest to highest score group, deaths were 0.30%, 1.51%, 3.33% and 10.44%. Median ages were 31, 38, 49 and 65."}
+
+```{r}
+#| echo: false
+report_code("heart-death-plot")
+```
+
+#### Counts and ages
+
+Each group had about 660 adults.
+
+```{r}
+#| echo: false
+tribble(
+  ~`Score group`, ~Adults, ~`Median age`, ~Deaths, ~`Died (%)`,
+  "Lowest", 661, 31, 2, 0.30,
+  "Second", 661, 38, 10, 1.51,
+  "Third", 660, 49, 22, 3.33,
+  "Highest", 661, 65, 69, 10.44
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("heart-death-plot", "group-rates")
+```
+
+Out of the 103 heart disease deaths, 69 were in the highest group and only 2 were in the lowest.
+
+That's about 67% of all the heart disease deaths in one group. But if I turned it around and picked somebody from that group, only 10.44% died from heart disease. Same 69 people, but now I'm dividing by 661 instead of 103.
+
+But look at the ages under the bars. The median went from 31 to 65. How much of a difference would I still see after accounting for age?
+
+### Odds of heart disease death per doubling {#adjustment}
+
+I used the groups for the graph, but I used each person's actual score in the models.
+
+```{r}
+#| echo: false
+tribble(
+  ~`What I put in the model`, ~`Odds ratio`,
+  "Just the score", 3.25,
+  "Also age, smoking and other variables", 1.48,
+  "Also PCB-169", 1.18
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("odds-models")
+```
+
+With just exposure I got an odds ratio of 3.25, but once I accounted for age and the other variables that dropped to 1.48. That means 48% higher odds for twice the reported score, not 48 percentage points higher probability like I messed up on the test...
+
+#### What would that mean for somebody's probability?
+
+So what would 48% higher odds actually look like? Say the model gave somebody a 1 in 10 chance to start with. That's odds of 1 to 9. If I double the score and leave everything else alone, the odds go to 1.48 to 9, which works out to about 14.1% since 1.48 divided by (1.48 + 9) is about 0.141. I made up the starting 10% for the example. The model doesn't give everybody the same starting probability.
+
+Also, 3.25 and 1.48 are both for a doubling, not for going from the first bar to the last bar in Figure 2. In the first model I'm comparing people just based on the score. The second one's asking how the odds compare for people with the same age, smoking history and other background variables. I didn't lose anybody between those 2 rows.
+
+I added the background variables all at once so I can't give age credit for the whole difference.
+
+The correlation between my score and PCB-169 was 0.73 after I took the log of both. People with higher scores also tended to have higher levels of PCB-169. When I added PCB-169 the odds ratio dropped again, from 1.48 to 1.18. I have a harder time telling the 2 apart when they tend to go up together.
+
+#### Why did I keep PCB-169 separate?
+
+```{r}
+#| echo: false
+tribble(
+  ~`Adults`, ~`Correlation of the logged levels`,
+  "2643", "0.73"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("pcb-correlation")
+```
+
+This is why I left PCB-169 out of the score. I can ask what happened to my original estimate when I held PCB-169 fixed. If I'd added it to the score instead, a doubling could've come from PCB-169 itself. I can't subtract 18 from 48 and say I've figured out how much of the difference PCB-169 caused.
+
+### Did the blood test help me predict who died? {#prediction}
+
+I fit both models on the first 2 surveys and saved the last one to [check my predictions](part1.qmd#ranking). I gave them the same background variables, except survey year, and only gave the second one the score.
+
+```{r}
+#| echo: false
+tribble(
+  ~Survey, ~Adults, ~`Heart disease deaths`, ~Use,
+  "1999–2000", 767, 27, "Train",
+  "2001–02", 857, 28, "Train",
+  "2003–04", 1019, 48, "Test"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("deaths-by-survey")
+```
+
+Wow, 55 heart disease deaths out of 1,624 adults in the training set is not a lot to work with.
+
+#### How different was the group I saved for testing?
+
+```{r}
+#| echo: false
+tribble(
+  ~`Survey`, ~`No`, ~`Yes`,
+  "1999-2000", "740", "27",
+  "2001-2002", "829", "28",
+  "2003-2004", "971", "48"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("deaths-by-survey")
+```
+
+```{r}
+#| echo: false
+tribble(
+  ~`Group`, ~`Adults`, ~`Heart disease deaths`,
+  "Training", "1624", "55",
+  "Testing", "1019", "48"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("test-models", "train-test-counts")
+```
+
+The first 2 surveys had 27 and 28 heart disease deaths, almost the same number. In the last one I had 48. That's partly because I had more people, but even dividing by the number of people I got 3.4% in the first 2 surveys combined and 4.7% in the last one. I wanted to know if the model could still put people in the right order in a group where the percentage was different.
+
+If I guessed `No` for all 1,019 people in the testing set I'd get 971 right. That's 95.3% right and I'd miss every single heart disease death. That's why I care where those 48 people ended up on the list instead of just counting how many times I guessed right.
+
+#### How did the models compare at different cutoffs?
+
+Say the team decides to contact everyone above a certain predicted risk. If I lower that cutoff I'll catch more cases, but how many more people will I also flag by mistake?
+
+![Each point on a curve uses a different cutoff for who to flag.](roc-curves.png){fig-alt="The ROC curves with and without the reported score almost overlap. AUC was 0.859 with the score and 0.849 without it."}
+
+```{r}
+#| echo: false
+report_code("roc-plot")
+```
+
+Moving up means I caught a larger share of the people who died from heart disease and moving right means I flagged a larger share of everyone else. The curves almost overlap. Which one does better depends on where I look.
+
+If I lowered the cutoff enough to call all 1,019 people I'd get all 48 deaths, but I'd also call all 971 people in the `No` group. That's the top right corner. What I'd want to see is the curve with the score going a lot higher for the same number of false alarms. I don't see much of that here. I still don't know if the small difference in AUC would change who got a call, so I'll come back to that in my recommendations.
+
+How often did I rank someone in the `Yes` group above someone in the `No` group? That's what the [area under the curve, or AUC](part1.qmd#ranking), tells me. I went from 0.849 to 0.859, so adding the blood test got me about 1 more pair in the right order out of every 100. That's not the same as getting 86% of people's outcomes right.
+
+```{r}
+#| echo: false
+tribble(
+  ~`Prediction model`, ~`Test AUC`,
+  "Without the score", "0.849",
+  "With the score", "0.859"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("test-models")
+```
+
+That's 48 people paired with 971 other people. I got 46,608 pairs out of 1,019 people, but I'm reusing each person who died from heart disease 971 times. Moving even one person way up the list can change a lot of those pairs.
+
+## 6. Part 2: Below the detection limit {#limits}
+
+### What is the detection limit?
+
+I legitimately thought I was done and had everything wrapped up in a bow. I had 2,643 people, 2,643 numbers in my TCDD column and no missing values.
+
+I remember reading in the [NHANES lab notes](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/L28DFP_C.htm#Analytic_Notes) that if TCDD was below the limit of detection, they put in that limit divided by the square root of 2. I never bothered to check what that looked like in my data...
+
+So I went back to the lab file. For `LBXTCDLA`, the TCDD result, there's another column called `LBDTCDLC`. A 0 means the lab detected TCDD. A 1 means it was below the limit. Below the limit doesn't mean there wasn't any TCDD. It means the lab couldn't reliably detect it in that sample.
+
+Let's see how badly I messed up.
+
+![Percent below detection in each survey, without weights. The first 3 bars are for TCDD.](lab-limits.png){fig-alt="TCDD was below detection for about 99%, 89% and 53% of the three surveys. Only D05 and D07 were detected in at least 60% of each survey."}
+
+```{r}
+#| echo: false
+report_code("detection-plot")
+```
+
+Reading the first 3 bars from left to right, the percentage below the limit dropped from 99.5% to 89.4% to 53.4%. Out of those 2,643 numbers, how many times did the lab actually detect TCDD?
+
+Just 570. The other 2,073 (78.4%) were substitutes.
+
+#### Where did the 78.4% come from?
+
+```{r}
+#| echo: false
+tribble(
+  ~`Adults`, ~`Detected`, ~`Below limit`, ~`Below limit (%)`,
+  "2643", "570", "2073", "78.4"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("tcdd-overall")
+```
+
+That 53% is the percentage the lab couldn't detect, not the percentage it could. Even in the last survey, where that bar was the shortest of the 3, more than half my TCDD numbers were substitutes. If I'd just done `drop_na()` again I would've kept every single one of them. The surveys had different numbers of people, so I added up the people below the limit and divided by 2,643 instead of just averaging the 3 bars.
+
+### More TCDD or better tests? {#tcdd}
+
+That got me wondering. Did the average person have more TCDD in their blood, or did we just get better at detecting it?
+
+I averaged the reported values. For the flagged samples I multiplied the substitutes by the square root of 2 to estimate the limits. Both columns on the right are in pg/g lipid.
+
+```{r}
+#| echo: false
+tribble(
+  ~Survey, ~`Below limit (%)`, ~`Reported mean`, ~`Median limit`,
+  "1999–2000", 99.5, 3.06, 3.96,
+  "2001–02", 89.4, 2.32, 2.55,
+  "2003–04", 53.4, 2.08, 1.13
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("tcdd-by-survey")
+```
+
+The reported mean actually went down from 3.06 to 2.08 pg/g lipid. But in the first survey the lab only detected TCDD in 4 of 767 people. I was mostly averaging substitutes.
+
+Of the 570 detections, 475 came from the survey I used to test my predictions. That leaves only 95 detected TCDD results among the 1,624 people I trained on.
+
+#### How many people did the lab detect TCDD in each time?
+
+```{r}
+#| echo: false
+tribble(
+  ~`Survey`, ~`Adults`, ~`Detected`, ~`Below limit (%)`,
+  "1999-2000", "767", "4", "99.5",
+  "2001-2002", "857", "91", "89.4",
+  "2003-2004", "1019", "475", "53.4"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("tcdd-by-survey")
+```
+
+Say somebody actually had 2 pg/g lipid of TCDD. With a limit of 4, NHANES would give me about 2.83 since that's 4 divided by the square root of 2. With a limit of 1, the lab could pick up the 2 and I'd get a lower number than before. So I could see more detections and a lower average without anybody's actual level going down.
+
+Those are made up limits to show how that could happen. I could only work backwards to a limit when the lab gave me a substitute. In the first survey that was just about everybody. By the last one I was leaving out 475 people when I calculated the median limit. So I wouldn't use those 2 medians to say how much better the tests got.
+
+For the flagged samples, the median limit fell from 3.96 to 1.13 pg/g lipid. A lower limit could explain more detections, but even the [amount of blood available](https://www.cdc.gov/environmental-exposure-report/php/about-the-data/limit-of-detection.html) affects that limit. I can't tell if the tests improved or if people's actual levels changed.
+
+### How much of my score came from substitutes? {#share}
+
+Okay, but if 9 of my 15 results were substitutes, does that mean 60% of my score came from substitutes?
+
+Not necessarily. Remember how TCDD gets a 1 but F01 only gets 0.1? I matched each of the 39,645 results to its flag and WHO factor. Then for each person I added up the contributions from substitutes and divided by their whole score.
+
+The median was 9 flags out of 15, but the median share was 37.1%. For 1,005 people, over half their score came from substitutes. What got me was how different the first survey looked from the one I used to test my predictions.
+
+#### How did I check all 39,645 results?
+
+```{r}
+#| echo: false
+tribble(
+  ~`Adults`, ~`Results`, ~`Missing flag`, ~`Missing factor`,
+  "2643", "39645", "0", "0"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("match-flags", "check-flags")
+```
+
+I got 2,643 adults and 39,645 results, with 0 missing flags and 0 missing factors. If I'd matched on just the person's ID, which of their 15 flags would go with TCDD? I needed the chemical too. Now I can separate what the lab detected from what NHANES filled in without dropping the rest of somebody's blood test.
+
+```{r}
+#| echo: false
+tribble(
+  ~`Median flags`, ~`Median share (%)`, ~`Over half`, ~`All 15 flagged`,
+  "9", "37.1", "1005", "82"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("flagged-overall")
+```
+
+For 82 people the lab didn't detect a single one of the 15 chemicals, and 80 of those people were in the first survey. That's 80 out of 767, or about 1 in 10 people in that survey. If I ranked one of those 80 above another based on their score, the entire difference between them would come from the substitutes.
+
+```{r}
+#| echo: false
+tribble(
+  ~Survey, ~Adults, ~`All 15 flagged`, ~`Median share (%)`,
+  "1999–2000", 767, 80, 66.0,
+  "2001–02", 857, 1, 38.9,
+  "2003–04", 1019, 1, 12.9
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("flagged-by-survey")
+```
+
+Of the 82 people with all 15 results below the limit, 80 were in that first survey. So was the median higher because of what was in people's blood or because of the limits?
+
+#### Why can't I just take 66% off the first median?
+
+That doesn't mean I can take 66% off the median score of 13.71 and call the rest detected. I sorted by 2 different things. Whoever was in the middle for the score didn't have to be in the middle for the share. I have to go back to each person's 15 results to change their score first, then find the new median.
+
+### Wait, what about PCB-169? {#pcb}
+
+I checked all 15 flags and almost missed the one for the chemical I added to my third model.
+
+[PCB-169 was below the limit](part2.qmd#pcb) for 648 people. Keeping my score fixed and changing just the PCB-169 substitutes barely moved the odds ratio.
+
+#### Did the lab get better at detecting PCB-169 too?
+
+```{r}
+#| echo: false
+tribble(
+  ~`Survey`, ~`Adults`, ~`Below limit`, ~`Percent`,
+  "1999-2000", "767", "292", "38.1",
+  "2001-2002", "857", "106", "12.4",
+  "2003-2004", "1019", "250", "24.5"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("pcb-detection")
+```
+
+For TCDD the percentage below the limit got smaller each survey. For PCB-169 it went from 38.1% to 12.4% and back up to 24.5%. So I couldn't just assume the last survey had the fewest substitutes for everything.
+
+#### What happened when I changed only PCB-169?
+
+```{r}
+#| echo: false
+tribble(
+  ~`PCB-169`, ~Adults, ~`Score odds ratio`,
+  "Reported", 2643, 1.18,
+  "Half substitutes", 2643, 1.21,
+  "About the detection limit", 2643, 1.17,
+  "Detected only", 1995, 1.17
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("fit-pcb", "pcb-substitutes")
+```
+
+I got 1.21 when I halved the substitutes and 1.17 when I raised them to about the limit. The last row leaves 648 people out, so it's a different comparison.
+
+The part that changed my answer more was putting PCB-169 in the model in the first place, going from 1.48 to 1.18. Once it was in there, changing how I handled the substitutes for PCB-169 only moved the estimate between 1.17 and 1.21.
+
+### What if I changed the score instead? {#checks}
+
+This time I left PCB-169 out and changed only the score. I tried halving the substitutes, raising them to about the lab limit and dropping TCDD altogether.
+
+What if I only used chemicals the lab usually detected? Only D05 and D07 made it to 60% in every survey. I borrowed that cutoff from [CDC's rule for reporting geometric means](https://www.cdc.gov/environmental-exposure-report/php/about-the-data/limit-of-detection.html), not a rule for regression.
+
+#### What did each change do to the score before I fit a model?
+
+```{r}
+#| echo: false
+tribble(
+  ~`Chemical`, ~`Highest percentage below the limit in any survey`,
+  "D05", "28.9",
+  "D07", "24.5"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("reliably-detected")
+```
+
+Even for those 2 chemicals I didn't get rid of all the substitutes. In the survey where D05 did the worst, 28.9% of the results were below the limit. For D07 it was 24.5%. All I know from this check is the lab picked them up more consistently across surveys.
+
+```{r}
+#| echo: false
+tribble(
+  ~`Score`, ~`Median (pg TEQ/g lipid)`,
+  "Reported", "12.5",
+  "Half substitutes", "9.75",
+  "About the limit", "14.85",
+  "Without TCDD", "10.24",
+  "D05 and D07 only", "0.43"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("alternate-scores", "score-medians")
+```
+
+The median went from 12.50 to 9.75 when I halved the substitutes. Why didn't it go all the way down to 6.25? I didn't halve anything the lab detected. For somebody with all 15 results below the limit I'd cut their score exactly in half. For somebody with all 15 detected I wouldn't change it at all. That's how 2 people can switch places even though I used the same rule for everybody.
+
+```{r}
+#| echo: false
+tribble(
+  ~`Share of the total from D05 and D07 (%)`,
+  "3.8"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("score-medians")
+```
+
+Leaving out TCDD gave me a median of 10.24, whereas keeping just D05 and D07 gave me 0.43. Those 2 chemicals have factors of 0.01 and 0.0003. I was picking them based on how often I could detect them, which is a completely different question from how much they contributed to the score.
+
+```{r}
+#| echo: false
+tribble(
+  ~`What I used`, ~`Adjusted odds ratio per doubling`, ~AUC,
+  "Original numbers", 1.48, 0.859,
+  "Half of each substitute", 1.38, 0.857,
+  "Substitutes raised to about the limit", 1.54, 0.859,
+  "Everything except TCDD", 1.42, 0.856,
+  "Only D05 and D07", 0.94, 0.848
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("compare-models", "sensitivity-results")
+```
+
+I still got higher adjusted odds per doubling when I changed the substitutes or left TCDD out. With just D05 and D07 I got 0.94, but those 2 only accounted for 3.8% of everyone's scores added up. That's a different mixture.
+
+I only had 4 TCDD detections in the first survey, and even if I took TCDD out altogether I still got 1.42. I didn't need it in the score to see higher odds. I can't use the score to say TCDD was responsible.
+
+#### How much did the rankings change?
+
+Now look at the AUC column. Halving the substitutes took the odds ratio from 1.48 to 1.38, but the AUC only went from 0.859 to 0.857. And with just D05 and D07 I got 0.848, about what I got without a blood test at all (0.849). I'm still giving the prediction model everybody's age, smoking history and the other background variables. It's not trying to rank people with just those 2 chemicals.
+
+### Why not just put in zero? {#zeros}
+
+What happens to the people who didn't have a single detection?
+
+Using zeros left 82 people with a score of zero. I can't take `log2(0)`, so I added 1 to all 3 versions: reported, half and zero. Now going from 4 to 9 counts as a doubling since 5 doubled is 10.
+
+Both odds ratios (ORs) are for doubling the score plus 1. The second model also accounts for PCB-169 as reported. The prediction model still leaves it out.
+
+```{r}
+#| echo: false
+tribble(
+  ~`Score + 1`, ~`Adjusted OR`, ~`OR with PCB-169`, ~AUC,
+  "Reported", 1.50, 1.18, 0.858,
+  "Half substitutes", 1.40, 1.12, 0.856,
+  "Set to zero", 1.23, 1.04, 0.853
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("plus-one-models")
+```
+
+Read down the PCB-169 column. I went from 1.18 to 1.12 to 1.04, pretty close to equal odds. That doesn't mean zero is right.
+
+Read across that last row too. With zeros but without PCB-169 I got 1.23. I only got down to 1.04 when I also accounted for PCB-169. I can't give the zeros credit for that whole change.
+
+#### Why did 1.48 become 1.50 even for the reported score?
+
+Why am I back to 1.50 for the reported numbers when I just got 1.48? I didn't change anybody's lab result in that row. I changed what I meant by doubling. Going from 4 to 8 doubled the old score. Going from 4 to 9 doubles the score plus 1. That extra 1 makes a much bigger difference for somebody starting at 4 than somebody starting at 40, so I need to compare rows within this table.
+
+### Did exposure really go down?
+
+Remember how the median went down in each survey? Here are those medians without the extra 1.
+
+#### Compare the trends
+
+![Each survey had different people. Within a survey, all 3 points use the same people.](score-trends.png){fig-alt="Reported medians fell from 13.71 to 12.42 to 11.17. Halving substitutes gave 9.21, 9.72 and 10.56. Using zeros gave 4.46, 7.22 and 9.72."}
+
+```{r}
+#| echo: false
+report_code("median-trends")
+```
+
+#### Median scores
+
+These are the medians in pg TEQ/g lipid. Only the results below the detection limit changed.
+
+```{r}
+#| echo: false
+tribble(
+  ~Survey, ~Reported, ~`Half substitutes`, ~`Set to zero`,
+  "1999–2000", 13.71, 9.21, 4.46,
+  "2001–02", 12.42, 9.72, 7.22,
+  "2003–04", 11.17, 10.56, 9.72
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("survey-medians")
+```
+
+### How did the detection limit affect the results?
+
+I don't think so. The reported median fell from 13.71 to 11.17. Just halving the substitutes made it go up from 9.21 to 10.56.
+
+Look at the gap between those lines in the first survey compared to the last one. Halving the substitutes knocked about 4.50 off the first median and only 0.61 off the last one. That was enough to flip the trend without changing a single result the lab detected.
+
+What barely changed was how well I could rank people. Even my best AUC was only about 0.01 above the 0.849 I got without the score.
+
+One thing I can rule out is that I needed to change the detected results to get that reversal. I can't tell you which way the actual amount in people's blood changed. I could make a much better comparison if the same lab tested samples from all 3 surveys with comparable limits.
+
+## 7. Conclusion {#conclusion}
+
+Were higher reported scores associated with higher odds of dying from heart disease within 15 years?
+
+In my sample, yes. I got 48% higher adjusted odds per doubling of the reported score, or 18% when I included PCB-169. The estimate depended on what I did with the substitutes.
+
+I can't say which chemical was responsible or whether anyone was exposed to Agent Orange. I still can't answer the question I started with about families in Huế.
+
+With 69 of the 103 deaths from heart disease in the highest group I figured the test would help quite a bit with prediction. I hadn't accounted for the 34 year difference in median age between groups.
+
+Those results make a little more sense to me together now. If somebody's 75, the model without the score already knows they're 75. The blood test only helps my ranking if it tells me enough extra to move somebody past somebody else. I wanted to see if it moved people past the point where an actual decision would change.
+
+## 8. Recommendations {#decision}
+
+Based on this sample alone, I wouldn't have people come in for another blood test just for prediction. Say a public health team could only follow up with 100 people. Would adding the score change who got a call?
+
+```{r}
+#| echo: false
+tribble(
+  ~List, ~People, ~`Heart disease deaths`,
+  "Without the score", 100, 28,
+  "With the score", 100, 28,
+  "On both lists", 96, 27
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("top-predictions")
+```
+
+96 people made both lists. Each list included 28 of the 48 heart disease deaths, but only 27 were the same people. Adding the score picked up one person and missed another.
+
+So my AUC went up but I didn't pick up any more deaths overall. I picked 100 as an example, not a medical cutoff. I can't tell whether a call would've helped anyone.
+
+Either way I found about 58% of the deaths and missed the other 20. I could move somebody who died from 500th to 200th and get a bunch of pairs right without getting them anywhere near the first 100.
+
+## 9. Limitations {#next}
+
+### Was I measuring what I wanted to measure?
+
+How close would the scores be if the lab tested the same blood twice? I only have one set of results per person.
+
+Even a perfectly repeatable blood test wouldn't tell me someone's exposure over the next 15 years. If 2 people started with the same score but one person's exposure dropped right after the exam, I'd never see the difference.
+
+### Who did I leave out?
+
+Remember the 295 people I dropped? I still knew who died. Their median age was 50 compared to 44 for the people I kept, and 6.4% died from heart disease compared to 3.9%.
+
+#### Who did I lose in that last step?
+
+```{r}
+#| echo: false
+tribble(
+  ~`Group`, ~`Adults`, ~`Median age`, ~`Deaths`, ~`Percent`,
+  "Dropped", "295", "50", "19", "6.4",
+  "Kept", "2643", "44", "103", "3.9"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("excluded-records", "excluded-summary")
+```
+
+I left out about 10% of the 2,938 people whose outcomes I knew, but I left out 19 of their 122 heart disease deaths, or about 16%. So I wasn't just losing rows. I was losing a bigger share of the outcome I already had the least data on. I still can't tell which way the odds ratio would move just from the death percentages. For that I'd also need to know how those deaths lined up with the scores.
+
+I left income out of the model first, then added back 214 people who were only missing income.
+
+#### How many people could I add back without income?
+
+Of those 295 people, 222 were missing income. I could get 214 back if I didn't require it. The other 8 were missing something else too.
+
+```{r}
+#| echo: false
+tribble(
+  ~Model, ~Adults, ~`Heart disease deaths`, ~`Odds ratio`,
+  "With income", 2643, 103, 1.48,
+  "Without income", 2643, 103, 1.46,
+  "Without income, adding people back", 2857, 113, 1.29
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("optional-income")
+```
+
+Taking income out barely changed my original odds ratio (1.48 to 1.46). Keeping those extra people took it down to 1.29. Who I left out mattered more here than whether I put income in the model. I still don't know what I'd get if I had their incomes.
+
+I got 10 more heart disease deaths when I went from 2,643 people to 2,857. That still leaves 9 of the 19 deaths I originally dropped out of this comparison. So even the 1.29 doesn't tell me what the odds ratio would've been for all 2,938 people.
+
+#### What could I still be missing about age, income and smoking?
+
+I squared age to give the model more flexibility and then realized I didn't even have everybody's exact age. NHANES records [85 and older](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/DEMO_C.htm#RIDAGEYR) as 85 and [income ratios of 5 or more](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/DEMO_C.htm#INDFMPIR) as 5. So the model can't tell an 85 year old from a 95 year old.
+
+Of the 52 people recorded as 85, 44 were in the highest score group and 17 died from heart disease. For the 2,591 people under 85 I got 1.56 instead of 1.48. That's a different group, not a correction for the missing ages. I also had 480 people at the income cutoff.
+
+```{r}
+#| echo: false
+tribble(
+  ~`What NHANES capped`, ~`Adults`,
+  "Age recorded as 85", "52",
+  "Heart disease deaths in that group", "17",
+  "In the highest score group at 85+", "44",
+  "Income ratio recorded as 5", "480"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("age-and-income-caps")
+```
+
+```{r}
+#| echo: false
+tribble(
+  ~`Group`, ~`Adults`, ~`Deaths`, ~`OR`, ~`With PCB-169`,
+  "All adults in my sample", "2643", "103", "1.48", "1.18",
+  "Under 85", "2591", "86", "1.56", "1.32"
+) |> gt()
+```
+
+```{r}
+#| echo: false
+report_code("under-85")
+```
+
+With PCB-169 the odds ratio also went up, from 1.18 to 1.32. I still see an association when I leave out everybody whose exact age I don't know, but I'm also down to 86 deaths.
+
+Someone who smoked 100 cigarettes in college and quit was in the same group as someone who smoked a pack a day for 30 years. If people with higher scores smoked more even within that group, I could still be picking up a difference in smoking.
+
+### Would I get the same predictions again?
+
+I had 1,624 people to train on but only 55 heart disease deaths to estimate 16 coefficients, including the intercept. Education alone took 4 since I was comparing 5 groups. A few different deaths could change those estimates quite a bit.
+
+I used all 103 heart disease deaths to look at the association. Once I saved the last survey for testing I only had 55 of those deaths to learn from. Running 5 different versions of the score through that split didn't give me 5 new groups of people to check them on.
+
+By the last comparison I was pretty familiar with my testing set. I'd pick the score and both models first, then test them once on a new group with comparable lab limits and 15 years of follow up.
+
+#### Would the predicted probabilities be accurate?
+
+I'd check the probabilities too. If I predicted about 10 deaths among 100 people and only 5 died from heart disease, I could still have ranked them pretty well. I'd compare predicted and actual counts in each risk group before deciding who gets a call.
+
+## 10. Ethics and privacy {#privacy}
+
+With one ID I could still match somebody's income, medical history and cause of death. I kept the linked records out of AI prompts and off GitHub. The Data page shares the original CDC public-use files.
+
+### Could a privacy change affect my results?
+
+[NCHS](https://www.cdc.gov/nchs/linked-data/mortality-files/index.html) also protects people's privacy by replacing some follow up times and causes of death in the public files. A change in time could move a death across my 15 year cutoff. A change in cause could affect my answer even in the first year.
+
+## 11. AI disclosure {#ai}
+
+I used ChatGPT and Codex to find sources, match files, check the lab flags, write and check R code, try different substitutes, revise my writing and make the website. [Full disclosure](about.qmd#disclosure).
+
+Also GPT introduced me to tribble and I am never going back.
+
+[Full report and R code](report.html) · [Vietnam](vietnam.qmd) · [Data, methods and sources](about.qmd) · [Part 1: Reported scores](part1.qmd) · [Part 2: Lab flags](part2.qmd)

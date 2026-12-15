@@ -1,0 +1,31 @@
+project:
+  type: website
+  output-dir: docs
+  post-render: bash copy-downloads.sh
+
+website:
+  title: "Brandon Tran · DATA 385"
+  search: false
+  navbar:
+    left:
+      - text: "Presentation"
+        href: index.qmd
+      - text: "Vietnam"
+        href: vietnam.qmd
+      - text: "Data & methods"
+        href: about.qmd
+      - text: "Part 1: Reported scores"
+        href: part1.qmd
+      - text: "Part 2: Lab flags"
+        href: part2.qmd
+      - text: "Data"
+        href: data.qmd
+      - text: "Report"
+        href: report.html
+
+format:
+  html:
+    toc: false
+    code-fold: true
+    code-summary: "R code"
+    code-overflow: wrap

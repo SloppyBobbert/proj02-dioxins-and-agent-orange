@@ -1,0 +1,60 @@
+---
+title: "Why I started with Huế"
+---
+
+## Why was I looking at birth defects? {#birth-defects}
+
+I'm Vietnamese, and Huế is my mom's hometown. Some of my relatives and family friends live with birth defects, and some of their parents are people my mom knows from Huế. Those are the families I had in mind when I started this project.
+
+My understanding is that Agent Orange was sprayed in the area during the war and made its way into the water. I wanted to know what that meant for the families who used that water. Could the parents have been exposed that way? If so, could that have affected their kids?
+
+## What does the VA actually say?
+
+The [US Department of Veterans Affairs page on birth defects in children of women Vietnam veterans](https://www.publichealth.va.gov/exposures/agentorange/birth-defects/children-women-vietnam-vets.asp) lists conditions that qualify some children for benefits. What matters for that policy is their mother's military service in Vietnam. The VA specifically says it doesn't base that coverage on exposure to Agent Orange, other herbicides or dioxins.
+
+That page is about children of US veterans. It can't tell me what caused a particular birth defect in a family in Huế.
+
+## What could I learn from the spraying records? {#spray-map}
+
+I started out looking for data on Agent Orange use and its effects in Vietnam. I could find records of how much was sprayed and generally where. I wanted to see where Agent Orange was sprayed, not just where any herbicide was sprayed. The [War Legacies Data Dashboard](https://experience.arcgis.com/experience/70dd78951d9e454faaf78fa8f265744f/page/Regional-War-Legacies/) let me pick the herbicide and zoom in on Huế.
+
+![Regional view of the [War Legacies Data Dashboard](https://experience.arcgis.com/experience/70dd78951d9e454faaf78fa8f265744f/page/Regional-War-Legacies/) with only Orange selected. [Herbicide Sprays data](https://www.arcgis.com/home/item.html?id=f57ec6240fa8491891c7c6528e59ac4e) collected by Hatfield Group.](arcgis-regional.jpg){fig-alt="The regional map shows Agent Orange spray records across central and southern Vietnam. Huế is inland near the coast, north of Da Nang. The legend lists all herbicides, but only orange lines appear on the map."}
+
+### How I got the map of Huế
+
+1. Open [Regional War Legacies](https://experience.arcgis.com/experience/70dd78951d9e454faaf78fa8f265744f/page/Regional-War-Legacies/). The live map may start with several layers turned on.
+2. Leave **Herbicide Sprays** on and turn off the other layers.
+3. Open **Herbicide Sprays Filter** and select **Orange** under **Herbicide Type**. I left the year, province and mission type open.
+4. Zoom in on Huế, north of Đà Nẵng.
+
+![Agent Orange spray records near Huế. [War Legacies Data Dashboard](https://experience.arcgis.com/experience/70dd78951d9e454faaf78fa8f265744f/page/Regional-War-Legacies/), Herbicide Sprays data collected by Hatfield Group.](arcgis-hue.jpg){fig-alt="Huế is near the top right of the map. Orange spray lines appear west and south of the city, with several crossing the hills to the southwest."}
+
+The dashboard's **Data Information** panel credits Hatfield Group for the [Herbicide Sprays layer](https://www.arcgis.com/home/item.html?id=f57ec6240fa8491891c7c6528e59ac4e). The lines show where spraying was recorded. They don't show how far the spray traveled or what ended up in anyone's water.
+
+Even if I knew exactly where someone's parents lived, I'd still need to know where their water came from, what was in it and when they used it. I couldn't get that from a map.
+
+![The Mekong Delta, July 26, 1969. A helicopter sprays a defoliant over farmland. Photo by Brian K. Grigsby, US Army. [National Archives, 530626](https://catalog.archives.gov/id/530626) · [Photo and credit](https://commons.wikimedia.org/wiki/File:Defoliation_agent_spraying.jpg)](mekong-delta-1969.jpg){width=72% fig-alt="A helicopter flies above trees and fields in the Mekong Delta with a trail of spray behind it."}
+
+This photo is from the Mekong Delta, not Huế. Even with the date and location, I don't know which chemical was in the spray or how much anyone was exposed to.
+
+## Was all of it Agent Orange?
+
+No. The [US Department of Veterans Affairs](https://www.publichealth.va.gov/exposures/agentorange/basics.asp) describes several herbicide mixtures the US military used during Operation Ranch Hand from 1962 to 1971. Agent Orange got its name from the orange stripe on the drums.
+
+![South Vietnam, 1962. A plane sprays a defoliant alongside a road. [US Air Force photograph](https://commons.wikimedia.org/wiki/File:UC-123B_Ranch_Hand_spraying_1962.jpg).](south-vietnam-1962.jpg){width=86% fig-alt="Two trails of spray behind a plane flying along a road through dense forest."}
+
+Both photos are public domain US military photographs. The captions identify a defoliant, not a specific mixture.
+
+## Why dioxins and furans?
+
+What caught my attention was that [Agent Orange contained traces of TCDD](https://www.publichealth.va.gov/exposures/agentorange/basics.asp), a type of dioxin (short for 2,3,7,8-tetrachlorodibenzo-p-dioxin). I also came across [this study (Rappe)](https://doi.org/10.1016/0045-6535(78)90153-4) and [a discussion of their finding](https://www.nal.usda.gov/sites/default/files/agent-orange/05759.pdf#page=5) that a sample of Agent Orange contained furans too. I couldn't link the spraying records to anyone's health years later, so I started looking for blood tests instead.
+
+While I was looking for blood test results I came across [NHANES](https://www.cdc.gov/nchs/nhanes/about/index.html) (the National Health and Nutrition Examination Survey) where they measured TCDD along with other dioxins and a related group of chemicals called furans.
+
+## How did I get from birth defects to heart disease?
+
+I couldn't link parents' exposure in Huế to their children's health. What I could do with NHANES was look at a blood test and a later cause of death for the same adult. So instead of looking across 2 generations, I looked at heart disease deaths within 15 years of each person's interview.
+
+The [World Health Organization](https://www.who.int/news-room/fact-sheets/detail/dioxins-and-their-effects-on-human-health) says most human exposure to dioxins comes from food. Even finding TCDD in someone's blood wouldn't tell me they'd been exposed to Agent Orange. So my question changed to whether the reported levels went along with higher odds of dying from heart disease.
+
+[How I matched the files](about.qmd) · [Back to the presentation](index.qmd#data)

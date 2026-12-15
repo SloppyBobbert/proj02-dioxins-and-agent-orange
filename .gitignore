@@ -1,3 +1,7 @@
+# NHANES files stay local
+/data/
+/.quarto/
+
 # History files
 .Rhistory
 .Rapp.history
