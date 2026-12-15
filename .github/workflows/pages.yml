@@ -19,8 +19,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: quarto-dev/quarto-actions/setup@v2
-      - run: quarto render
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
