@@ -189,8 +189,6 @@ I used IDs to link the files and only showed group results. [NCHS](https://www.c
 
 ## AI disclosure {#disclosure}
 
-I planned to use ChatGPT and Codex to find sources, translate Vietnamese if necessary, explain statistics and troubleshoot R code. I used AI to match files, check lab flags and downloads, write and test R code, compare regression models, revise my writing, and build the website.
+I planned to use ChatGPT and Codex to find sources, translate Vietnamese if necessary, explain statistics and troubleshoot R code. I used AI to match files, check lab flags and downloads, and a lot to help build the website.
 
 Also GPT introduced me to tribble and I am never going back.
-
-[Back to the presentation](index.qmd#question)

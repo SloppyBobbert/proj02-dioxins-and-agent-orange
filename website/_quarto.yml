@@ -25,6 +25,7 @@ website:
 
 format:
   html:
+    theme: darkly
     toc: false
     code-fold: true
     code-summary: "R code"

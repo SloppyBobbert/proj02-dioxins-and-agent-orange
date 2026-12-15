@@ -7,6 +7,7 @@ format:
     geometry: margin=0.75in
     fig-height: 3
   html:
+    theme: darkly
     echo: true
     code-fold: true
     code-summary: "R code"
